@@ -9,6 +9,7 @@ import StatusBadge from './components/StatusBadge.vue'
 import ConfirmModal from './components/ConfirmModal.vue'
 import OrderTable from './components/OrderTable.vue'
 import PolicyModals from './components/policies/PolicyModals.vue'
+import { loadBogSdk as loadBankSdk, calculatorOptions, loanSelection, paymentResultFromStatus } from './services/bog.js'
 
 const activeCategory = ref('ყველა')
 const visibleCount = ref(12)
@@ -29,9 +30,18 @@ const adminTab = ref('overview')
 const orderPlaced = ref(false)
 const placedOrder = ref(null)
 const paymentResult = ref(null)
+const paymentResultProvider = ref('bog')
 const paymentResultOrder = ref('')
 const orderSaving = ref(false)
 const orderError = ref('')
+const paymentErrorOpen = ref(false)
+const paymentErrorMessage = ref('')
+
+async function retryFailedPayment() {
+  if (orderSaving.value) return
+  paymentErrorOpen.value = false
+  await placeOrder(paymentMethod.value)
+}
 const apiOrders = ref([])
 const ordersLoading = ref(false)
 const apiUsers = ref([])
@@ -113,8 +123,10 @@ const logsPage = ref(1)
 const applyingHistoryState = ref(false)
 const apiBaseUrl = import.meta.env.VITE_API_URL
 const appBaseUrl = import.meta.env.BASE_URL || '/'
-const bogClientId = import.meta.env.VITE_BOG_CLIENT_ID || '10002550'
-let bogSdkPromise = null
+const bogClientId = import.meta.env.VITE_BOG_CLIENT_ID || ''
+const bogChecking = ref(false)
+let activeBogCheckout = null
+const bogSessionKey = 'agrotradeBogCheckout'
 const publicAssetUrl = (path) => `${appBaseUrl}${path.replace(/^\/+/, '')}`
 const categoryImageRules = [
   { keys: ['მოტობლოკ', 'მოტოკულტივატორ'], file: 'motoblokebi.jpg' },
@@ -735,10 +747,11 @@ const logsPageCount = computed(() => Math.max(1, Math.ceil(activityLogs.value.le
 const paginatedLogs = computed(() => paginateItems(activityLogs.value, logsPage.value))
 const reportPaidOrders = computed(() => reportOrders.value.filter(order => ['paid', 'refunded', 'partially_refunded'].includes(order.paymentStatus)))
 const paymentResultContent = computed(() => ({
+  pending: { eyebrow: 'ველოდებით ბანკის დადასტურებას', title: 'გადახდა ჯერ არ დადასტურებულა', text: 'ბანკის დადასტურება ჯერ არ მიგვიღია. სტატუსი ავტომატურად მოწმდება; თუ მოლოდინი გაგრძელდა, ხელახლა გადაამოწმეთ ან დაგვიკავშირდით შეკვეთის ნომრით. განმეორებით გადახდას ნუ დაიწყებთ, სანამ წინა მცდელობის შედეგი არ დაზუსტდება.' },
   success: {
     eyebrow: 'გადახდა წარმატებულია',
     title: 'შეკვეთა გადახდილია',
-    text: 'Liberty გადახდა წარმატებით დასრულდა. შეკვეთა უკვე პროცესშია.'
+    text: 'გადახდა დადასტურებულია. შეკვეთა უკვე პროცესშია.'
   },
   error: {
     eyebrow: 'გადახდა ვერ დასრულდა',
@@ -2450,7 +2463,7 @@ function submitLibertyPayment(paymentUrl) {
   const form = document.createElement('form')
   form.method = 'POST'
   form.action = `${url.origin}${url.pathname}`
-  form.target = '_blank'
+  form.target = '_self'
   form.style.display = 'none'
 
   url.searchParams.forEach((value, key) => {
@@ -2475,25 +2488,7 @@ function isBogPaymentMethod(method = paymentMethod.value) {
 }
 
 function loadBogSdk() {
-  if (window.BOG?.Calculator?.open) return Promise.resolve(window.BOG)
-  if (bogSdkPromise) return bogSdkPromise
-
-  bogSdkPromise = new Promise((resolve, reject) => {
-    const script = document.createElement('script')
-    script.src = `https://webstatic.bog.ge/bog-sdk/bog-sdk.js?version=2&client_id=${encodeURIComponent(bogClientId)}`
-    script.async = true
-    script.onload = () => {
-      if (window.BOG?.Calculator?.open) {
-        resolve(window.BOG)
-        return
-      }
-      reject(new Error('BOG-ის ფანჯრის ჩატვირთვა ვერ მოხერხდა.'))
-    }
-    script.onerror = () => reject(new Error('BOG-ის ფანჯრის ჩატვირთვა ვერ მოხერხდა.'))
-    document.head.appendChild(script)
-  })
-
-  return bogSdkPromise
+  return loadBankSdk(bogClientId)
 }
 
 async function createOrder(payload) {
@@ -2509,13 +2504,13 @@ async function createOrder(payload) {
   return mapApiOrder(await response.json())
 }
 
-async function startBogPayment(createdOrder, selected) {
+async function startBogPayment(createdOrder, selected, method) {
   const paymentResponse = await fetch(`${apiBaseUrl}/api/bog-pay/orders/${createdOrder.id}/start`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', ...authHeaders() },
     body: JSON.stringify({
-      installmentMonth: Number(selected?.month || 0),
-      installmentType: selected?.discount_code || selected?.discountCode || 'STANDARD'
+      ...loanSelection(selected, createdOrder.paymentAccessToken),
+      paymentMethod: method
     })
   })
 
@@ -2551,54 +2546,112 @@ async function startTbcPayment(createdOrder) {
 }
 async function openBogCalculator(payload) {
   await loadBogSdk()
-
+  // Reuse the same order for repeated calculator callbacks and network retries.
+  const bytes = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(JSON.stringify({ ...payload, paymentMethod: 'bog' })))
+  const fingerprint = Array.from(new Uint8Array(bytes), b => b.toString(16).padStart(2, '0')).join('')
+  let cached = activeBogCheckout
+  if (!cached) {
+    try { cached = JSON.parse(sessionStorage.getItem(bogSessionKey) || 'null') } catch { /* Ignore invalid session data. */ }
+  }
+  let createdOrder = cached?.fingerprint === fingerprint && !cached.completed ? cached.order : null
+  let total = createdOrder?.total
+  if (!createdOrder) {
+    const response = await fetch(apiBaseUrl + '/api/orders/bog-quote', {
+      method: 'POST', headers: { 'Content-Type': 'application/json', ...authHeaders() }, body: JSON.stringify(payload)
+    })
+    if (!response.ok) {
+      const error = await response.json().catch(() => null)
+      throw new Error(error?.message || 'შეკვეთის თანხის გამოთვლა ვერ მოხერხდა.')
+    }
+    total = (await response.json()).total
+  }
   return new Promise((resolve, reject) => {
-    let finished = false
-
-    window.BOG.Calculator.open({
-      amount: Number(orderTotal.value.toFixed(2)),
-      bnpl: paymentMethod.value === 'bog-parts',
+    let completed = false
+    let requesting = false
+    window.BOG.Calculator.open(calculatorOptions(payload.paymentMethod, total, {
       onClose: () => {
-        if (!finished) reject(new Error('BOG-ის ფანჯარა დაიხურა.'))
+        if (!completed) reject(new Error('BOG-ის ფანჯარა დაიხურა. შეკვეთა ჯერ გადახდილი არ არის.'))
       },
       onRequest: async (selected, successCb, closeCb) => {
+        if (requesting) return
+        requesting = true
         try {
-          const createdOrder = await createOrder(payload)
+          if (!createdOrder) {
+            createdOrder = await createOrder(payload)
+            activeBogCheckout = { fingerprint, order: createdOrder }
+            sessionStorage.setItem(bogSessionKey, JSON.stringify(activeBogCheckout))
+          }
           placedOrder.value = createdOrder
-
-          const payment = await startBogPayment(createdOrder, selected)
-          clearCart()
-          await loadOrders()
-
+          if (Number(createdOrder.total) !== Number(total)) throw new Error('ფასი შეიცვალა. გთხოვთ, ხელახლა გახსენით კალკულატორი.')
+          const payment = await startBogPayment(createdOrder, selected, payload.paymentMethod)
           successCb(payment.providerOrderId)
         } catch (error) {
-          closeCb?.()
           reject(error)
+          closeCb?.()
+        } finally {
+          requesting = false
         }
       },
       onComplete: ({ redirectUrl } = {}) => {
-        finished = true
-        if (redirectUrl) {
-          openPaymentWindow(redirectUrl)
-        } else {
-          orderPlaced.value = true
-          rememberPage()
-          window.scrollTo({ top: 0, behavior: 'smooth' })
-        }
+        completed = true
         resolve()
+        if (redirectUrl) openPaymentWindow(redirectUrl)
+        else {
+          paymentResult.value = 'pending'
+          paymentResultOrder.value = createdOrder.orderNumber
+          verifyPaymentStatus()
+        }
         return false
       }
-    })
+    }))
   })
+}
+
+async function verifyPaymentStatus() {
+  if (bogChecking.value) return
+  paymentResult.value = 'pending'
+  bogChecking.value = true
+  try {
+    const storageKey = paymentResultProvider.value === 'liberty' ? 'agrotradeLibertyCheckout' : bogSessionKey
+    const checkout = JSON.parse(sessionStorage.getItem(storageKey) || 'null')
+    const order = checkout?.order
+    if (!order?.paymentAccessToken || order.orderNumber !== paymentResultOrder.value) return
+    for (let attempt = 0; attempt < 8; attempt++) {
+      const response = await fetch(apiBaseUrl + '/api/' + (paymentResultProvider.value === 'liberty' ? 'liberty-pay' : 'bog-pay') + '/orders/' + order.id + '/status', {
+        headers: { 'X-Payment-Token': order.paymentAccessToken }, cache: 'no-store'
+      })
+      if (!response.ok) throw new Error('Payment status unavailable')
+      const status = await response.json()
+      paymentResult.value = paymentResultFromStatus(status.paymentStatus)
+      if (paymentResult.value === 'success') {
+        sessionStorage.setItem(storageKey, JSON.stringify({ ...checkout, completed: true }))
+        activeBogCheckout = null
+        clearCart()
+        return
+      }
+      if (paymentResult.value === 'error') return
+      if (attempt < 7) await new Promise(resolve => setTimeout(resolve, 3000))
+    }
+  } catch {
+    paymentResult.value = 'pending'
+  } finally {
+    bogChecking.value = false
+  }
 }
 
 function readPaymentResultFromUrl() {
   const params = new URLSearchParams(window.location.search)
   const result = params.get('payment')
-  if (!['success', 'error', 'cancel'].includes(result)) return
+  if (!['success', 'error', 'cancel', 'pending'].includes(result)) return
 
-  paymentResult.value = result
+  let storedBogOrder
+  try { storedBogOrder = JSON.parse(sessionStorage.getItem(bogSessionKey) || 'null')?.order } catch { /* Invalid session. */ }
+  const isBog = params.get('provider') === 'bog' || storedBogOrder?.orderNumber === params.get('order')
+  const isLiberty = params.get('provider') === 'liberty'
+  paymentResultProvider.value = isLiberty ? 'liberty' : 'bog'
+  paymentResult.value = isBog || isLiberty ? 'pending' : result
   paymentResultOrder.value = params.get('order') || ''
+  if (isBog || isLiberty) verifyPaymentStatus()
   selectedProduct.value = null
   productsPage.value = false
   cartPage.value = false
@@ -2751,14 +2804,16 @@ function backToCheckoutDetails() {
   window.scrollTo({ top: 0, behavior: 'smooth' })
 }
 
-async function placeOrder() {
+async function placeOrder(method) {
   if (orderSaving.value) return
+  if (typeof method === 'string') paymentMethod.value = method
 
   orderSaving.value = true
   orderError.value = ''
+  paymentErrorOpen.value = false
 
   const unavailableItem = cartItems.value.find(item => Number(item.stock ?? 0) < Number(item.qty ?? 0))
-  if (unavailableItem) {
+  if (unavailableItem && !isBogPaymentMethod() && paymentMethod.value !== 'liberty') {
     orderError.value = `${unavailableItem.name} მარაგში საკმარისი რაოდენობით აღარ არის.`
     orderSaving.value = false
     return
@@ -2798,14 +2853,21 @@ async function placeOrder() {
       return
     }
 
-    const createdOrder = await createOrder(payload)
+    let createdOrder
+    if (paymentMethod.value === 'liberty') {
+      const fingerprint = JSON.stringify(payload)
+      let previous
+      try { previous = JSON.parse(sessionStorage.getItem('agrotradeLibertyCheckout') || 'null') } catch { /* Invalid session. */ }
+      createdOrder = previous?.fingerprint === fingerprint && !previous.completed ? previous.order : await createOrder(payload)
+      sessionStorage.setItem('agrotradeLibertyCheckout', JSON.stringify({ fingerprint, order: createdOrder }))
+    } else createdOrder = await createOrder(payload)
     placedOrder.value = createdOrder
 
     if (paymentMethod.value === 'liberty') {
       const paymentResponse = await fetch(`${apiBaseUrl}/api/liberty-pay/orders/${createdOrder.id}/start`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', ...authHeaders() },
-        body: JSON.stringify({ browser: getLibertyBrowserInfo() })
+        body: JSON.stringify({ browser: getLibertyBrowserInfo(), paymentAccessToken: createdOrder.paymentAccessToken })
       })
 
       if (!paymentResponse.ok) {
@@ -2817,7 +2879,6 @@ async function placeOrder() {
         throw new Error('payment url missing')
       }
 
-      clearCart()
       await loadOrders()
       submitLibertyPayment(payment.paymentUrl)
       return
@@ -2837,8 +2898,22 @@ async function placeOrder() {
     rememberPage()
     window.scrollTo({ top: 0, behavior: 'smooth' })
   } catch (error) {
+    if (isBogPaymentMethod() || paymentMethod.value === 'liberty') {
+      paymentErrorMessage.value = error instanceof TypeError && /fetch/i.test(error.message)
+        ? 'სერვერთან დაკავშირება ვერ მოხერხდა. გადახდა ჯერ არ დადასტურებულა. სცადეთ ხელახლა ან აირჩიეთ სხვა გადახდის მეთოდი.'
+        : error.message?.startsWith('ფასი შეიცვალა')
+          ? 'პროდუქტის ფასი შეიცვალა. განახლებული თანხის სანახავად ხელახლა გახსენით კალკულატორი.'
+          : 'ბანკის ფანჯარა დაიხურა ან გადახდის გაგრძელება ვერ მოხერხდა. გადახდა ჯერ არ დადასტურებულა. შეგიძლიათ ხელახლა სცადოთ ან აირჩიოთ სხვა გადახდის მეთოდი.'
+      orderError.value = paymentErrorMessage.value
+      paymentErrorOpen.value = true
+      await nextTick()
+      await loadProducts()
+      return
+    }
     await loadProducts()
-    orderError.value = error.message?.includes('payment')
+    orderError.value = error instanceof TypeError && /fetch/i.test(error.message)
+      ? 'სერვერთან დაკავშირება ვერ მოხერხდა. გთხოვთ, სცადოთ მოგვიანებით.'
+      : error.message?.includes('payment')
       ? 'შეკვეთა შეიქმნა, მაგრამ გადახდის დაწყება ვერ მოხერხდა.'
       : error.message?.startsWith('Not enough stock for ')
         ? `${error.message.replace('Not enough stock for ', '')} მარაგში საკმარისი რაოდენობით აღარ არის.`
@@ -2851,6 +2926,17 @@ async function placeOrder() {
 </script>
 
 <template>
+  <ConfirmModal
+    :open="paymentErrorOpen"
+    :eyebrow="paymentMethod === 'liberty' ? 'Liberty' : 'საქართველოს ბანკი'"
+    title="გადახდა არ დასრულებულა"
+    :description="paymentErrorMessage"
+    cancel-text="დახურვა"
+    confirm-text="ხელახლა ცდა"
+    :loading="orderSaving"
+    @cancel="paymentErrorOpen = false"
+    @confirm="retryFailedPayment"
+  />
   <div class="site-shell">
     <div class="announcement"><span><Zap :size="15" /> უფასო მიწოდება თბილისში 300₾-დან</span><span class="announcement-right">საგარანტიო მომსახურება • ოფიციალური პროდუქცია</span></div>
     <header>
@@ -3090,11 +3176,12 @@ async function placeOrder() {
 
     <main v-else-if="paymentResultContent" class="checkout-page wrap">
       <div class="success-card" :class="`payment-result-${paymentResult}`">
-        <span><Check v-if="paymentResult === 'success'" /><X v-else /></span>
+        <span aria-hidden="true"><Check v-if="paymentResult === 'success'" /><Clock3 v-else-if="paymentResult === 'pending'" /><X v-else /></span>
         <small>{{ paymentResultContent.eyebrow }}</small>
         <h1>{{ paymentResultContent.title }}</h1>
         <p>{{ paymentResultContent.text }}</p>
         <p v-if="paymentResultOrder">შეკვეთის ნომერი: <strong>#{{ paymentResultOrder }}</strong></p>
+        <button v-if="paymentResult === 'pending'" class="primary-btn" :disabled="bogChecking" @click="verifyPaymentStatus">{{ bogChecking ? 'მოწმდება...' : 'სტატუსის გადამოწმება' }}</button>
         <button class="primary-btn" @click="goHome">მთავარ გვერდზე დაბრუნება</button>
       </div>
     </main>
@@ -3199,7 +3286,7 @@ async function placeOrder() {
 
     <main v-else-if="checkoutStep === 2" class="checkout-page wrap"><div class="checkout-page-head"><button class="back-link" @click="openCart"><ArrowLeft :size="18" /> კალათაში დაბრუნება</button><div class="checkout-steps"><span><b>1</b> კალათა</span><i></i><span class="active"><b>2</b> მონაცემები</span><i></i><span><b>3</b> გადახდა</span></div></div><div class="checkout-grid"><section class="checkout-form-card"><div class="form-heading"><b>01</b><div><h1>საკონტაქტო ინფორმაცია</h1><p>შეკვეთის დასადასტურებლად</p></div></div><div class="form-grid"><label><span>სახელი *</span><input v-model="checkoutForm.firstName"></label><label><span>გვარი *</span><input v-model="checkoutForm.lastName"></label><label><span>ტელეფონი *</span><input v-model="checkoutForm.phone"></label><label><span>ელფოსტა</span><input v-model="checkoutForm.email"></label></div><div class="form-heading second"><b>02</b><div><h1>მიწოდების მისამართი</h1><p>სად მოგაწოდოთ შეკვეთა?</p></div></div><div class="delivery-tabs"><button :class="{active:deliveryMethod==='courier'}" @click="deliveryMethod='courier'"><Truck :size="17" /> კურიერით</button><button :class="{active:deliveryMethod==='pickup'}" @click="deliveryMethod='pickup'"><MapPin :size="17" /> მაღაზიიდან გატანა</button></div><div v-if="deliveryMethod==='pickup'" class="branch-options"><label><input v-model="checkoutForm.pickupBranch" type="radio" name="branch" value="tbilisi"><span><strong>თბილისი</strong><small>წერეთლის გამზ. N147</small></span></label><label><input v-model="checkoutForm.pickupBranch" type="radio" name="branch" value="okami"><span><strong>ოკამი</strong><small>მე-40 კილომეტრი</small></span></label><label><input v-model="checkoutForm.pickupBranch" type="radio" name="branch" value="zestafoni"><span><strong>ზესტაფონი</strong><small>რუსთაველის ქ. N60</small></span></label></div><div class="form-grid"><label><span>ქალაქი / სოფელი *</span><input v-model="checkoutForm.city" placeholder="ქალაქი ან სოფელი"></label><label><span>მისამართი *</span><input v-model="checkoutForm.address"></label><label class="full"><span>შენიშვნა</span><textarea v-model="checkoutForm.note" placeholder="დამატებითი ინფორმაცია"></textarea></label></div><p v-if="orderError" class="admin-form-error">{{ orderError }}</p><button class="checkout-button wide" @click="nextToPayment">გადახდაზე გადასვლა <ArrowRight :size="19" /></button></section><aside class="mini-summary"><h2>შენი შეკვეთა</h2><div v-for="item in cartItems" class="mini-item"><img :src="item.image"><span><strong>{{item.name}}</strong><small>{{item.qty}} × {{item.price.toLocaleString()}} ₾</small></span></div><div class="summary-line"><span>მიწოდება</span><strong :class="{free: !deliveryPrice}">{{ deliveryPriceText }}</strong></div><div class="summary-total"><span>სულ</span><strong>{{orderTotal.toLocaleString()}} ₾</strong></div></aside></div></main>
 
-    <main v-else-if="checkoutStep === 3" class="checkout-page wrap"><div v-if="!orderPlaced"><div class="checkout-page-head"><button class="back-link" @click="backToCheckoutDetails"><ArrowLeft :size="18" /> მონაცემებზე დაბრუნება</button><div class="checkout-steps"><span><b>1</b> კალათა</span><i></i><span><b>2</b> მონაცემები</span><i></i><span class="active"><b>3</b> გადახდა</span></div></div><div class="checkout-grid"><section class="checkout-form-card"><div class="form-heading"><b>03</b><div><h1>გადახდის მეთოდი</h1><p>აირჩიე სასურველი ბანკი</p></div></div><div class="payment-options checkout-payments"><label v-for="m in [{id:'bog-installment',logo:'BOG',logoSrc:publicAssetUrl('bank-logos/bog.png'),cls:'bog',name:'BOG განვადება',sub:'3–48 თვე'},{id:'bog-parts',logo:'BOG',logoSrc:publicAssetUrl('bank-logos/bog.png'),cls:'bog',name:'BOG ნაწილ-ნაწილ',sub:'4 თანაბარი გადახდა'},{id:'tbc',logo:'TBC',logoSrc:publicAssetUrl('bank-logos/tbc.png'),cls:'tbc',name:'TBC განვადება',sub:'მოქნილი პირობები'},{id:'liberty',logo:'Liberty',logoSrc:publicAssetUrl('bank-logos/liberty.png'),cls:'liberty',name:'Liberty გადახდა',sub:'უსაფრთხო გადახდა'}]" :class="{selected:paymentMethod===m.id}"><input v-model="paymentMethod" type="radio" :value="m.id"><span class="bank-logo" :class="[m.cls, {'has-image': m.logoSrc}]"><img v-if="m.logoSrc" :src="m.logoSrc" :alt="m.logo"><template v-else>{{m.logo}}</template></span><span><strong>{{m.name}}</strong><small>{{m.sub}}</small></span><i></i></label></div><div class="demo-notice"><ShieldCheck /><p><strong>უსაფრთხო გადახდა</strong><br>BOG განვადება, Liberty და სხვა მეთოდები გაიხსნება ბანკის დაცულ გვერდზე.</p></div><p v-if="orderError" class="admin-form-error">{{ orderError }}</p><button class="checkout-button wide" :disabled="orderSaving" @click="placeOrder">{{ orderSaving ? 'ინახება...' : `შეკვეთის დადასტურება — ${orderTotal.toLocaleString()} ₾` }}</button></section><aside class="mini-summary"><h2>მიწოდება</h2><p>{{ checkoutForm.firstName }} {{ checkoutForm.lastName }}<br>{{ checkoutForm.phone }}<br>{{ deliveryMethod === 'pickup' ? 'გატანა ფილიალიდან' : `${checkoutForm.city}, ${checkoutForm.address}` }}</p><div class="summary-line"><span>პროდუქტები</span><strong>{{ cartSubtotal.toLocaleString() }} ₾</strong></div><div class="summary-line"><span>მიწოდება</span><strong :class="{free: !deliveryPrice}">{{ deliveryPriceText }}</strong></div><div class="summary-total"><span>სულ</span><strong>{{orderTotal.toLocaleString()}} ₾</strong></div></aside></div></div><div v-else class="success-card"><span><Check /></span><small>შეკვეთა მიღებულია</small><h1>მადლობა შენაძენისთვის!</h1><p>შეკვეთის ნომერია <strong>#{{ placedOrder?.orderNumber || 'AT' }}</strong></p><button class="primary-btn" @click="goHome">მთავარ გვერდზე დაბრუნება</button></div></main>
+    <main v-else-if="checkoutStep === 3" class="checkout-page wrap"><div v-if="!orderPlaced"><div class="checkout-page-head"><button class="back-link" @click="backToCheckoutDetails"><ArrowLeft :size="18" /> მონაცემებზე დაბრუნება</button><div class="checkout-steps"><span><b>1</b> კალათა</span><i></i><span><b>2</b> მონაცემები</span><i></i><span class="active"><b>3</b> გადახდა</span></div></div><div class="checkout-grid"><section class="checkout-form-card"><div class="form-heading"><b>03</b><div><h1>გადახდის მეთოდი</h1><p>აირჩიე სასურველი ბანკი</p></div></div><div class="bog-purchase-actions"><button v-for="method in [{ id: 'bog-installment', name: 'BOG განვადება', action: 'განვადებით შეძენა', logo: 'bog.png' }, { id: 'bog-parts', name: 'BOG ნაწილ-ნაწილ', action: 'ნაწილ-ნაწილ შეძენა', logo: 'bog.png' }, { id: 'tbc', name: 'TBC განვადება', action: 'განვადებით შეძენა', logo: 'tbc.png' }, { id: 'liberty', name: 'Liberty', action: 'გადახდა', logo: 'liberty.png' }]" :key="method.id" class="bog-payment-option" type="button" :disabled="orderSaving" @click="placeOrder(method.id)"><img :src="publicAssetUrl('bank-logos/' + method.logo)" :alt="method.name"><span><strong>{{ method.name }}</strong><small>{{ orderSaving && paymentMethod === method.id ? 'იტვირთება...' : method.action }}</small></span><ChevronRight :size="20" /></button></div><div class="demo-notice"><ShieldCheck /><p>პირობები აირჩიეთ საქართველოს ბანკის კალკულატორში. განაცხადი გადახდილად მხოლოდ ბანკის დადასტურების შემდეგ ჩაითვლება.</p></div><p v-if="orderError" class="admin-form-error" role="alert">{{ orderError }}</p></section><aside class="mini-summary"><h2>მიწოდება</h2><p>{{ checkoutForm.firstName }} {{ checkoutForm.lastName }}<br>{{ checkoutForm.phone }}<br>{{ deliveryMethod === 'pickup' ? 'გატანა ფილიალიდან' : `${checkoutForm.city}, ${checkoutForm.address}` }}</p><div class="summary-line"><span>პროდუქტები</span><strong>{{ cartSubtotal.toLocaleString() }} ₾</strong></div><div class="summary-line"><span>მიწოდება</span><strong :class="{free: !deliveryPrice}">{{ deliveryPriceText }}</strong></div><div class="summary-total"><span>სულ</span><strong>{{orderTotal.toLocaleString()}} ₾</strong></div></aside></div></div><div v-else class="success-card"><span><Check /></span><small>შეკვეთა მიღებულია</small><h1>მადლობა შენაძენისთვის!</h1><p>შეკვეთის ნომერია <strong>#{{ placedOrder?.orderNumber || 'AT' }}</strong></p><button class="primary-btn" @click="goHome">მთავარ გვერდზე დაბრუნება</button></div></main>
 
     <main v-else class="admin-shell">
       <aside class="admin-sidebar"><a class="logo image-logo admin-image-logo" href="#" @click.prevent="goHome"><img src="/agrotrade_logo.png" alt="Agro Trade Admin"></a><nav><button v-for="item in adminNavItems" :key="item.id" :class="{active:adminTab===item.id}" @click="selectAdminTab(item.id)"><span>{{ item.label }}</span><b v-if="item.count">{{ item.count }}</b></button></nav><button class="admin-exit" @click="goHome"><ArrowLeft :size="17" /> მთავარზე დაბრუნება</button></aside>
