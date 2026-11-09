@@ -9,6 +9,7 @@ import StatusBadge from './components/StatusBadge.vue'
 import ConfirmModal from './components/ConfirmModal.vue'
 import OrderTable from './components/OrderTable.vue'
 import PolicyModals from './components/policies/PolicyModals.vue'
+import { pageUrl, pageFromUrl } from './services/navigation.js'
 import { loadBogSdk as loadBankSdk, calculatorOptions, loanSelection, paymentResultFromStatus } from './services/bog.js'
 
 const activeCategory = ref('ყველა')
@@ -21,6 +22,8 @@ function closeSearchSuggestions() {
 const cartCount = ref(2)
 const wishlist = ref(new Set([2]))
 const selectedProduct = ref(null)
+const currentSection = ref('')
+const routeNotFound = ref(false)
 const detailQty = ref(1)
 const selectedProductImageIndex = ref(0)
 const detailTab = ref('description')
@@ -34,6 +37,7 @@ const orderPlaced = ref(false)
 const placedOrder = ref(null)
 const paymentResult = ref(null)
 const paymentResultProvider = ref('bog')
+let paymentStatusRun = 0
 const paymentResultOrder = ref('')
 const orderSaving = ref(false)
 const orderError = ref('')
@@ -2251,7 +2255,15 @@ function clearCompare() {
 
 function openCompare() {
   if (compareIds.value.length !== 2) return
+  selectedProduct.value = null
+  productsPage.value = false
+  cartPage.value = false
+  checkoutStep.value = 0
+  adminPage.value = false
+  accountPage.value = false
+  paymentResult.value = null
   comparePage.value = true
+  rememberPage()
 }
 
 function showProduct(product) {
@@ -2263,13 +2275,16 @@ function showProduct(product) {
 }
 
 function currentPageState() {
-  if (selectedProduct.value) return { page: 'product', productId: selectedProduct.value.id }
+  if (paymentResult.value) return { page: 'payment-result', query: new URLSearchParams({ payment: paymentResult.value, provider: paymentResultProvider.value, order: paymentResultOrder.value }).toString() }
+  if (routeNotFound.value) return { page: 'not-found' }
+  if (comparePage.value) return { page: 'compare', ids: compareIds.value }
+  if (selectedProduct.value) return { page: 'product', productId: selectedProduct.value.id, productName: selectedProduct.value.name }
   if (checkoutStep.value) return { page: 'checkout', step: checkoutStep.value, orderPlaced: orderPlaced.value }
   if (cartPage.value) return { page: 'cart' }
-  if (productsPage.value) return { page: 'products', category: activeCategory.value }
+  if (productsPage.value) return { page: 'products', category: activeCategory.value, search: search.value, discounted: onlyDiscounted.value }
   if (adminPage.value) return { page: 'admin' }
   if (accountPage.value) return { page: 'account' }
-  return { page: 'home' }
+  return { page: 'home', section: currentSection.value }
 }
 
 function readStoredPageState() {
@@ -2293,14 +2308,25 @@ function persistPageState(state) {
 
 function rememberPage(replace = false) {
   if (applyingHistoryState.value) return
+  paymentStatusRun++
+  bogChecking.value = false
+  paymentResult.value = null
+  routeNotFound.value = false
   const state = currentPageState()
   persistPageState(state)
   const method = replace ? 'replaceState' : 'pushState'
-  window.history[method](state, '', window.location.pathname + window.location.search)
+  const url = pageUrl(state, appBaseUrl)
+  if (!replace && window.location.pathname + window.location.search === url) window.history.replaceState(state, '', url)
+  else window.history[method](state, '', url)
 }
 
 function applyPageState(state = { page: 'home' }) {
   applyingHistoryState.value = true
+  paymentStatusRun++
+  bogChecking.value = false
+  paymentResult.value = null
+  currentSection.value = state.section || ''
+  routeNotFound.value = state.page === 'not-found'
   selectedProduct.value = null
   productsPage.value = false
   cartPage.value = false
@@ -2312,10 +2338,13 @@ function applyPageState(state = { page: 'home' }) {
 
   if (state.page === 'product') {
     selectedProduct.value = allProducts.value.find(product => product.id === state.productId) || null
+    routeNotFound.value = !selectedProduct.value
     detailQty.value = 1
     selectedProductImageIndex.value = 0
   } else if (state.page === 'products') {
     activeCategory.value = state.category || 'ყველა'
+    search.value = state.search || ''
+    onlyDiscounted.value = Boolean(state.discounted)
     productsPage.value = true
   } else if (state.page === 'cart') {
     cartPage.value = true
@@ -2323,7 +2352,13 @@ function applyPageState(state = { page: 'home' }) {
     checkoutStep.value = state.step || 2
     orderPlaced.value = Boolean(state.orderPlaced)
   } else if (state.page === 'admin') {
-    adminPage.value = true
+    if (['admin', 'manager'].includes(currentUser.value?.role)) adminPage.value = true
+    else openAuth('login')
+  } else if (state.page === 'payment-result') {
+    readPaymentResultFromUrl(state)
+  } else if (state.page === 'compare') {
+    compareIds.value = (state.ids || []).filter(id => allProducts.value.some(product => product.id === id)).slice(0, 2)
+    comparePage.value = compareIds.value.length === 2
   } else if (state.page === 'account') {
     accountPage.value = true
     syncProfileForm()
@@ -2331,11 +2366,12 @@ function applyPageState(state = { page: 'home' }) {
   }
 
   window.scrollTo({ top: 0, behavior: 'smooth' })
+  if (currentSection.value) nextTick(() => document.getElementById(currentSection.value)?.scrollIntoView({ block: 'start' }))
   window.setTimeout(() => applyingHistoryState.value = false, 0)
 }
 
 function handleBrowserBack(event) {
-  const state = event.state || { page: 'home' }
+  const state = pageFromUrl(window.location.href, appBaseUrl)
   persistPageState(state)
   applyPageState(state)
 }
@@ -2351,14 +2387,10 @@ function nextHeroOffer() {
 
 onMounted(async () => {
   privacyConsentOpen.value = !hasCookie(privacyConsentCookie)
-  readPaymentResultFromUrl()
   verifyEmailFromUrl()
   scheduleAutoLogout()
-  const initialPageState = window.history.state?.page
-    ? window.history.state
-    : readStoredPageState() || { page: 'home' }
-
-  window.history.replaceState(initialPageState, '', window.location.pathname + window.location.search)
+  const initialPageState = pageFromUrl(window.location.href, appBaseUrl)
+  window.history.replaceState(initialPageState, '', pageUrl(initialPageState, appBaseUrl))
 
   const productsPromise = loadProducts()
   loadCategories()
@@ -2612,6 +2644,7 @@ async function openBogCalculator(payload) {
 
 async function verifyPaymentStatus() {
   if (bogChecking.value) return
+  const run = ++paymentStatusRun
   paymentResult.value = 'pending'
   bogChecking.value = true
   try {
@@ -2620,11 +2653,13 @@ async function verifyPaymentStatus() {
     const order = checkout?.order
     if (!order?.paymentAccessToken || order.orderNumber !== paymentResultOrder.value) return
     for (let attempt = 0; attempt < 8; attempt++) {
+      if (run !== paymentStatusRun) return
       const response = await fetch(apiBaseUrl + '/api/' + (paymentResultProvider.value === 'liberty' ? 'liberty-pay' : 'bog-pay') + '/orders/' + order.id + '/status', {
         headers: { 'X-Payment-Token': order.paymentAccessToken }, cache: 'no-store'
       })
       if (!response.ok) throw new Error('Payment status unavailable')
       const status = await response.json()
+      if (run !== paymentStatusRun) return
       paymentResult.value = paymentResultFromStatus(status.paymentStatus)
       if (paymentResult.value === 'success') {
         sessionStorage.setItem(storageKey, JSON.stringify({ ...checkout, completed: true }))
@@ -2636,14 +2671,14 @@ async function verifyPaymentStatus() {
       if (attempt < 7) await new Promise(resolve => setTimeout(resolve, 3000))
     }
   } catch {
-    paymentResult.value = 'pending'
+    if (run === paymentStatusRun) paymentResult.value = 'pending'
   } finally {
-    bogChecking.value = false
+    if (run === paymentStatusRun) bogChecking.value = false
   }
 }
 
-function readPaymentResultFromUrl() {
-  const params = new URLSearchParams(window.location.search)
+function readPaymentResultFromUrl(route = null) {
+  const params = new URLSearchParams(route?.query || window.location.search)
   const result = params.get('payment')
   if (!['success', 'error', 'cancel', 'pending'].includes(result)) return
 
@@ -2662,7 +2697,7 @@ function readPaymentResultFromUrl() {
   adminPage.value = false
   accountPage.value = false
   comparePage.value = false
-  window.history.replaceState({ page: 'payment-result' }, '', window.location.pathname)
+  window.history.replaceState({ page: 'payment-result', query: params.toString() }, '', pageUrl({ page: 'payment-result', query: params.toString() }, appBaseUrl))
 }
 
 function clearFilters() {
@@ -2732,6 +2767,7 @@ function openAdmin() {
 }
 
 function goHome() {
+  currentSection.value = ''
   selectedProduct.value = null
   productsPage.value = false
   cartPage.value = false
@@ -2766,9 +2802,12 @@ function openOffersPage() {
   openProductsPage('ყველა')
   onlyDiscounted.value = true
   sortBy.value = 'discount'
+  rememberPage(true)
 }
 
 function scrollToSection(id) {
+  currentSection.value = id
+  paymentResult.value = null
   selectedProduct.value = null
   productsPage.value = false
   cartPage.value = false
@@ -2955,7 +2994,7 @@ async function placeOrder(method) {
       </div>
       <nav class="wrap desktop-nav">
         <button class="catalog-btn" :class="{open:catalogOpen}" @click="catalogOpen=!catalogOpen"><Menu :size="18" /> ყველა კატეგორია <ChevronDown :size="16" /></button>
-        <a href="#" @click.prevent="openProductsPage('ყველა')">პროდუქცია</a><a href="#categories">კატეგორიები</a><a href="#" @click.prevent="openOffersPage">სპეც. შეთავაზებები</a><a href="#" @click.prevent="scrollToSection('service-info')">ჩვენს შესახებ</a><a href="#contact">კონტაქტი</a>
+        <a href="#" @click.prevent="openProductsPage('ყველა')">პროდუქცია</a><a href="/categories" @click.prevent="scrollToSection('categories')">კატეგორიები</a><a href="#" @click.prevent="openOffersPage">სპეც. შეთავაზებები</a><a href="#" @click.prevent="scrollToSection('service-info')">ჩვენს შესახებ</a><a href="/contact" @click.prevent="scrollToSection('contact')">კონტაქტი</a>
         <span class="nav-location"><MapPin :size="16" /> თბილისი</span>
       </nav>
       <transition name="catalog-fade">
@@ -2987,7 +3026,8 @@ async function placeOrder(method) {
       </transition>
     </header>
 
-    <main v-if="!paymentResultContent && !selectedProduct && !productsPage && !cartPage && !checkoutStep && !adminPage && !accountPage" class="home-page">
+    <main v-if="routeNotFound" class="checkout-page wrap"><div class="success-card"><h1>გვერდი ვერ მოიძებნა</h1><p>ბმული არასწორია ან პროდუქტი აღარ არის ხელმისაწვდომი.</p><button class="primary-btn" @click="goHome">მთავარ გვერდზე დაბრუნება</button></div></main>
+    <main v-else-if="!paymentResultContent && !selectedProduct && !productsPage && !cartPage && !checkoutStep && !adminPage && !accountPage" class="home-page">
       <section class="hero wrap" aria-label="ტექნიკა თქვენი მეურნეობისთვის">
         <div class="hero-visual">
           <button v-if="heroOfferProduct" class="hero-product-visual" :aria-label="`${heroOfferProduct.name} — შეთავაზების ნახვა`" @click="openProductPage(heroOfferProduct)">
@@ -3311,7 +3351,7 @@ async function placeOrder(method) {
           <div class="stat-grid"><article v-for="stat in adminStats" :key="stat.label"><span>{{ stat.label }}</span><strong>{{ stat.value }}</strong><small>{{ stat.note }}</small></article></div>
           <div class="admin-grid"><section class="admin-panel"><div class="panel-head"><div><h2>ბოლო შეკვეთები</h2><p>{{ ordersLoading ? 'იტვირთება...' : 'დღევანდელი აქტივობა' }}</p></div><button @click="adminTab='orders'; loadOrders()">ყველას ნახვა</button></div><div class="order-table"><div class="table-head"><span>შეკვეთა</span><span>მომხმარებელი</span><span>თანხა</span><span>გადახდა</span><span>ბანკის სტატუსი</span><span>სტატუსი</span></div><div v-for="order in adminOrders.slice(0,8)" :key="order.id || order.orderNumber" class="table-row"><strong>{{order.orderNumber}}</strong><span>{{order.customerName}}</span><strong>{{Number(order.total).toLocaleString()}} ₾</strong><span>{{order.paymentLabel}}</span><StatusBadge tone="payment" :label="order.paymentStatusLabel" /><StatusBadge :label="order.status" /></div></div><p v-if="!ordersLoading && !adminOrders.length" class="admin-empty-text">შეკვეთები ჯერ არ არის.</p></section><aside class="admin-panel low-stock"><div class="panel-head"><div><h2>მარაგი იწურება</h2><p>2 ცალზე ნაკლები ან ტოლი</p></div><button @click="adminTab='stock'; stockFilter='all'; stockSearch=''; stockVisibleCount=24">ყველა</button></div><div v-for="item in lowStockPreview" :key="item.id" class="low-stock-row" @click="openStockProduct(item)"><img :src="item.image" :alt="item.name" @error="useFallbackImage"><span><strong>{{item.name}}</strong><small>{{ Number(item.stock || 0) <= 0 ? 'არ არის მარაგში' : `დარჩა ${item.stock} ცალი` }}</small></span><button @click.stop="editProduct(item)">+</button></div><p v-if="!lowStockPreview.length" class="admin-empty-text">მარაგი ამ ზღვარზე არ იწურება.</p></aside></div>
         </template>
-        <section v-else-if="adminTab==='products'" class="admin-panel admin-products-panel"><div class="panel-head"><div><h2>პროდუქტების მართვა</h2><p>{{ productsLoading ? 'იტვირთება ლოკალური ბაზიდან...' : productsError || 'დამატება, ფასი, ფოტო და მარაგი' }}</p></div><button @click="loadProducts">განახლება</button></div><button class="admin-add-product" @click="openAddProduct"><Plus :size="20" /> ახალი პროდუქტი</button><div class="admin-product-cards"><article v-for="item in products" :key="item.id"><div class="admin-product-image"><img :src="item.image" :alt="item.name" @error="useFallbackImage"></div><div class="admin-product-card-body"><small>{{ item.category }}<template v-if="item.source"> • {{ item.source }}</template><template v-if="item.isHidden"> • დამალულია</template></small><strong>{{ item.name }}</strong><div class="admin-product-meta"><span>მარაგი: {{ item.stock }} ცალი</span><b>{{ item.price.toLocaleString() }} ₾</b></div></div><div class="admin-product-actions"><button class="admin-edit-button" @click="editProduct(item)"><Pencil :size="14" /> რედაქტირება</button><button class="admin-delete-button" :class="{restore:item.isHidden}" :disabled="productDeleting" @click="toggleProductVisibility(item)">{{ item.isHidden ? 'გამოჩენა' : 'დამალვა' }}</button></div></article></div></section>
+        <section v-else-if="adminTab==='products'" class="admin-panel admin-products-panel"><div class="panel-head"><div><h2>პროდუქტების მართვა</h2><p>{{ productsLoading ? 'იტვირთება ლოკალური ბაზიდან...' : productsError || 'დამატება, ფასი, ფოტო და მარაგი' }}</p></div><button @click="loadProducts">განახლება</button></div><button class="admin-add-product" @click="openAddProduct"><Plus :size="20" /> ახალი პროდუქტი</button><div class="admin-product-cards"><article v-for="item in products" :key="item.id"><div class="admin-product-image"><img :src="item.image" :alt="item.name" @error="useFallbackImage"></div><div class="admin-product-card-body"><small>{{ item.category }}<template v-if="item.source"> • {{ item.source }}</template><template v-if="item.isHidden"> • დამალულია</template></small><strong>{{ item.name }}</strong><div class="admin-product-meta"><span>მარაგი: {{ item.stock }} ცალი</span><b>{{ item.price.toLocaleString() }} ₾</b></div></div><div class="admin-product-actions"><button class="admin-edit-button" @click="editProduct(item)"><Pencil :size="14" /></button><button class="admin-delete-button" :class="{restore:item.isHidden}" :disabled="productDeleting" @click="toggleProductVisibility(item)">{{ item.isHidden ? 'გამოჩენა' : 'დამალვა' }}</button></div></article></div></section>
         <section v-else-if="adminTab==='orders'" class="admin-panel"><div v-if="!selectedAdminOrder"><div class="panel-head"><div><h2>შეკვეთები</h2><p>{{ ordersLoading ? 'იტვირთება...' : orderError || `${reportOrders.length} შეკვეთა არჩეულ პერიოდში` }}</p></div><button @click="loadOrders">განახლება</button></div><div class="order-report-bar"><div class="order-report-controls"><div class="report-segments"><button v-for="option in reportPeriodOptions" :key="option.value" :class="{active: orderReportPeriod === option.value}" @click="orderReportPeriod = option.value">{{ option.label }}</button></div><div class="report-dates"><label><span>დან</span><input v-model="orderReportPickerFrom" type="date"></label><label><span>მდე</span><input v-model="orderReportPickerTo" type="date"></label></div></div><div class="order-report-grid"><article v-for="item in orderReportStats" :key="item.label"><span>{{ item.label }}</span><strong>{{ item.value }}</strong><small>{{ item.note }}</small></article></div></div><OrderTable :orders="paginatedReportOrders" :labels="orderTableLabels" show-date :format-date="formatOrderDate" :empty-text="!ordersLoading ? 'არჩეულ პერიოდში შეკვეთები არ არის.' : ''" @open="openAdminOrder" /><div v-if="reportOrders.length > adminPageSize" class="admin-pagination"><span>{{ (ordersPage - 1) * adminPageSize + 1 }}-{{ Math.min(ordersPage * adminPageSize, reportOrders.length) }} / {{ reportOrders.length }}</span><div><button :disabled="ordersPage===1" @click="setAdminPage('orders', ordersPage - 1)">წინა</button><button :disabled="ordersPage===ordersPageCount" @click="setAdminPage('orders', ordersPage + 1)">შემდეგი</button></div></div></div><div v-else class="admin-order-detail"><div class="admin-order-detail-head"><button class="back-link" @click="closeAdminOrder"><ArrowLeft :size="18" /> შეკვეთებში დაბრუნება</button><div><small>{{ formatOrderDate(selectedAdminOrder.createdAt) }}</small><h2>{{ selectedAdminOrder.orderNumber }}</h2></div><label><span>სტატუსი</span><select :value="selectedAdminOrder.statusValue" :disabled="orderStatusSaving" @change="updateAdminOrderStatus($event.target.value)"><option v-for="option in orderStatusOptions" :key="option.value" :value="option.value">{{ option.label }}</option></select></label></div><p v-if="orderError" class="admin-form-error">{{ orderError }}</p><div class="admin-order-detail-grid"><article><small>მომხმარებელი</small><strong>{{ selectedAdminOrder.customerName || 'სახელი არ არის' }}</strong><span>{{ selectedAdminOrder.customer?.phone }}</span><span>{{ selectedAdminOrder.customer?.email || 'ელფოსტა არ არის' }}</span></article><article><small>მიწოდება</small><strong>{{ deliveryMethodLabel(selectedAdminOrder.delivery?.method) }}</strong><span>{{ selectedAdminOrder.delivery?.method === 'pickup' ? selectedAdminOrder.delivery?.pickupBranch : `${selectedAdminOrder.delivery?.city}, ${selectedAdminOrder.delivery?.address}` }}</span><span>{{ selectedAdminOrder.delivery?.note || 'შენიშვნა არ არის' }}</span></article><article><small>გადახდის მეთოდი</small><strong>{{ selectedAdminOrder.paymentLabel }}</strong><span>ბანკის სტატუსი: {{ selectedAdminOrder.paymentStatusLabel }}</span></article></div><form v-if="selectedAdminOrder.paymentMethod === 'liberty'" class="admin-refund-form" @submit.prevent="openRefundConfirmation"><div><small>თანხის დაბრუნება</small><strong>Refund</strong><span>Liberty გადახდაზე შეგიძლია სრული ან ნაწილობრივი დაბრუნება.</span></div><label><span>თანხა ₾</span><input v-model="refundForm.amount" type="number" min="0.01" step="0.01"></label><label><span>მიზეზი</span><input v-model="refundForm.reason" placeholder="მაგ: მომხმარებელმა გააუქმა"></label><button type="submit" :disabled="refundSaving">{{ refundSaving ? 'ბრუნდება...' : 'თანხის დაბრუნება' }}</button></form><div class="admin-order-items"><h3>პროდუქტები</h3><div v-for="item in selectedAdminOrder.items" :key="item.id" class="admin-order-item"><img :src="item.productImageUrl || 'https://agro-trade.ge/wp-content/uploads/2022/01/lawnmower.png'" :alt="item.productName"><span><strong>{{ item.productName }}</strong><small>{{ item.productSku || item.productCategory || 'პროდუქტი' }}</small></span><b>{{ item.quantity }} × {{ Number(item.unitPrice).toLocaleString() }} ₾</b><strong>{{ Number(item.lineTotal).toLocaleString() }} ₾</strong></div></div><div class="admin-order-totals"><span><small>პროდუქტები</small><strong>{{ Number(selectedAdminOrder.subtotal).toLocaleString() }} ₾</strong></span><span><small>მიწოდება</small><strong>{{ Number(selectedAdminOrder.deliveryPrice).toLocaleString() }} ₾</strong></span><span><small>სულ</small><strong>{{ Number(selectedAdminOrder.total).toLocaleString() }} ₾</strong></span></div></div></section>
         <section v-else-if="adminTab==='users'" class="admin-panel"><div class="panel-head"><div><h2>მომხმარებლები</h2><p>{{ usersLoading ? 'იტვირთება...' : userError || `${apiUsers.length} დარეგისტრირებული მომხმარებელი` }}</p></div><div class="panel-actions"><button @click="loadUsers">განახლება</button><button v-if="currentUser?.role === 'admin'" @click="openUserForm">+ მომხმარებელი</button></div></div><form v-if="showUserForm" class="admin-user-form" @submit.prevent="createAdminUser"><label><span>სახელი</span><input v-model="userForm.firstName" required></label><label><span>გვარი</span><input v-model="userForm.lastName" required></label><label><span>მობილური</span><input v-model="userForm.phone" required></label><label><span>ელფოსტა</span><input v-model="userForm.email" type="email" required></label><label><span>პაროლი</span><input v-model="userForm.password" type="password" required minlength="6"></label><label><span>როლი</span><select v-model="userForm.role"><option value="user">user</option><option value="manager">manager</option><option value="admin">admin</option></select></label><div><button type="button" @click="closeUserForm">გაუქმება</button><button type="submit" :disabled="userSaving">{{ userSaving ? 'ემატება...' : 'დამატება' }}</button></div></form><p v-if="userError" class="admin-form-error">{{ userError }}</p><div class="admin-user-cards"><article v-for="user in paginatedUsers" :key="user.id" :class="[`role-${user.role}`, {blocked:user.isBlocked}]"><div><strong>{{ user.firstName }} {{ user.lastName }}</strong><small :class="`user-role user-role-${user.role}`">{{ user.isBlocked ? 'blocked' : user.role }}</small></div><span>{{ user.email }}</span><span>{{ user.phone }}</span><label v-if="currentUser?.role === 'admin'" class="admin-user-role-select"><span>როლი</span><select :value="user.role" :disabled="userRoleSaving === user.id || user.isBlocked" @change="updateUserRole(user, $event.target.value)"><option value="user">user</option><option value="manager">manager</option><option value="admin">admin</option></select></label><div v-if="currentUser?.role === 'admin'" class="admin-user-card-actions"><button type="button" :disabled="userActionSaving === user.id || currentUser?.id === user.id" @click="updateUserBlock(user)">{{ user.isBlocked ? 'გახსნა' : 'დაბლოკვა' }}</button><button type="button" :disabled="userActionSaving === user.id || currentUser?.id === user.id" @click="deleteUser(user)">წაშლა</button></div></article></div><div v-if="apiUsers.length > adminPageSize" class="admin-pagination"><span>{{ (usersPage - 1) * adminPageSize + 1 }}-{{ Math.min(usersPage * adminPageSize, apiUsers.length) }} / {{ apiUsers.length }}</span><div><button :disabled="usersPage===1" @click="setAdminPage('users', usersPage - 1)">წინა</button><button :disabled="usersPage===usersPageCount" @click="setAdminPage('users', usersPage + 1)">შემდეგი</button></div></div><p v-if="!usersLoading && !apiUsers.length" class="admin-empty-text">მომხმარებლები ჯერ არ არიან დარეგისტრირებული.</p></section>
         <section v-else-if="adminTab==='logs'" class="admin-panel"><div class="panel-head"><div><h2>მნიშვნელოვანი ლოგები</h2><p>{{ activityLogsLoading ? 'იტვირთება...' : activityLogsError || `${activityLogs.length} ბოლო მოვლენა` }}</p></div><button @click="loadActivityLogs">განახლება</button></div><div class="admin-log-list"><article v-for="log in paginatedLogs" :key="log.id" :class="`severity-${log.severity}`"><div class="admin-log-main"><span>{{ formatOrderDate(log.createdAt) }}</span><strong>{{ log.message }}</strong><small>{{ log.orderNumber || 'შეკვეთის გარეშე' }}<template v-if="log.provider"> • {{ log.provider }}</template><template v-if="log.status"> • {{ log.status }}</template></small></div><em>{{ log.severity }}</em><p v-if="log.details">{{ log.details }}</p></article></div><div v-if="activityLogs.length > adminPageSize" class="admin-pagination"><span>{{ (logsPage - 1) * adminPageSize + 1 }}-{{ Math.min(logsPage * adminPageSize, activityLogs.length) }} / {{ activityLogs.length }}</span><div><button :disabled="logsPage===1" @click="setAdminPage('logs', logsPage - 1)">წინა</button><button :disabled="logsPage===logsPageCount" @click="setAdminPage('logs', logsPage + 1)">შემდეგი</button></div></div><p v-if="!activityLogsLoading && !activityLogs.length" class="admin-empty-text">მნიშვნელოვანი ლოგი ჯერ არ არის.</p></section>
@@ -3555,7 +3595,7 @@ async function placeOrder(method) {
     <transition name="toast"><div v-if="adminNotice" class="admin-notice"><span><Check :size="17" /></span>{{ adminNotice }}</div></transition>
     <transition name="toast"><div v-if="addedToast" class="toast"><span><Check /></span> პროდუქტი დაემატა კალათაში</div></transition>
     <transition name="lightbox"><div v-if="zoomOpen && selectedProduct" class="image-lightbox" @click.self="zoomOpen=false"><button class="lightbox-close" @click="zoomOpen=false"><X /></button><div class="lightbox-content"><img :src="selectedProductImage" :alt="selectedProduct.name" @error="useFallbackImage"><div><span>{{ selectedProduct.category }}</span><strong>{{ selectedProduct.name }}</strong><small>დააჭირე ფონს დასახურად</small></div></div></div></transition>
-    <div v-if="mobileMenu" class="mobile-drawer"><div class="drawer-head"><span>მენიუ</span><button @click="mobileMenu=false"><X /></button></div><button class="mobile-catalog-toggle" @click="catalogOpen=!catalogOpen"><span>კატეგორიები</span><ChevronDown :class="{rotated:catalogOpen}" /></button><div v-if="catalogOpen" class="mobile-category-list"><button v-for="cat in categoryFilterItems" :key="cat.name" :style="{ paddingLeft: `${8 + cat.level * 12}px` }" @click="chooseCategory(cat.name)">{{ cat.name }}</button></div><a href="#" @click.prevent="openProductsPage('ყველა')">პროდუქცია</a><a href="#" @click.prevent="openOffersPage">შეთავაზებები</a><a href="#" @click.prevent="scrollToSection('service-info')">ჩვენს შესახებ</a><a href="#contact" @click="mobileMenu=false">კონტაქტი</a></div>
+    <div v-if="mobileMenu" class="mobile-drawer"><div class="drawer-head"><span>მენიუ</span><button @click="mobileMenu=false"><X /></button></div><button class="mobile-catalog-toggle" @click="catalogOpen=!catalogOpen"><span>კატეგორიები</span><ChevronDown :class="{rotated:catalogOpen}" /></button><div v-if="catalogOpen" class="mobile-category-list"><button v-for="cat in categoryFilterItems" :key="cat.name" :style="{ paddingLeft: `${8 + cat.level * 12}px` }" @click="chooseCategory(cat.name)">{{ cat.name }}</button></div><a href="#" @click.prevent="openProductsPage('ყველა')">პროდუქცია</a><a href="#" @click.prevent="openOffersPage">შეთავაზებები</a><a href="#" @click.prevent="scrollToSection('service-info')">ჩვენს შესახებ</a><a href="/contact" @click.prevent="scrollToSection('contact')" @click="mobileMenu=false">კონტაქტი</a></div>
     <div v-if="mobileMenu" class="overlay" @click="mobileMenu=false"></div>
   </div>
 </template>
