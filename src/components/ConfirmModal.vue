@@ -16,7 +16,11 @@ const emit = defineEmits(['cancel', 'confirm'])
 
 <template>
   <transition name="modal-fade">
-    <div v-if="open" class="admin-product-modal" @click.self="emit('cancel')">
+    <div
+      v-if="open"
+      class="admin-product-modal"
+      @click.self="emit('cancel')"
+    >
       <section class="admin-confirm-modal">
         <div class="admin-product-form-head">
           <div>
@@ -24,11 +28,29 @@ const emit = defineEmits(['cancel', 'confirm'])
             <h2>{{ title }}</h2>
             <p class="confirm-description">{{ description }}</p>
           </div>
-          <button type="button" :disabled="loading" @click="emit('cancel')"><X :size="18" /></button>
+          <button
+            type="button"
+            :disabled="loading"
+            @click="emit('cancel')"
+          >
+            <X :size="18" />
+          </button>
         </div>
         <div class="admin-product-form-actions">
-          <button type="button" :disabled="loading" @click="emit('cancel')">{{ cancelText }}</button>
-          <button type="button" :disabled="loading" @click="emit('confirm')">{{ confirmText }}</button>
+          <button
+            type="button"
+            :disabled="loading"
+            @click="emit('cancel')"
+          >
+            {{ cancelText }}
+          </button>
+          <button
+            type="button"
+            :disabled="loading"
+            @click="emit('confirm')"
+          >
+            {{ confirmText }}
+          </button>
         </div>
       </section>
     </div>

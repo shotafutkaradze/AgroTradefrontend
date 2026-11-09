@@ -2980,41 +2980,231 @@ async function placeOrder(method) {
     @confirm="retryFailedPayment"
   />
   <div class="site-shell">
-    <div class="announcement"><span><Zap :size="15" /> უფასო მიწოდება თბილისში 300₾-დან</span><span class="announcement-right">საგარანტიო მომსახურება • ოფიციალური პროდუქცია</span></div>
+    <div class="announcement">
+      <span>
+        <Zap :size="15" />
+        უფასო მიწოდება თბილისში 300₾-დან
+      </span>
+      <span class="announcement-right">საგარანტიო მომსახურება • ოფიციალური პროდუქცია</span>
+    </div>
     <header>
       <div class="header-main wrap">
-        <button class="icon-btn mobile-only" aria-label="მენიუს გახსნა" @click="mobileMenu = true"><Menu /></button>
-        <a class="logo" href="#" @click.prevent="goHome"><span class="logo-mark brand-logo-mark"><img src="/agrotrade_logo.png" alt="Agro Trade"></span><span>AGRO<span>TRADE</span><small>ტექნიკა, რომელიც მუშაობს</small></span></a>
-        <div class="search-box" @focusin="searchFocused=true" @focusout="closeSearchSuggestions"><Search :size="20" /><input v-model="search" aria-label="პროდუქტის ძებნა" @keydown.enter="submitSearch" placeholder="მოძებნე პროდუქტი, ბრენდი ან კატეგორია..." /><button v-if="search" class="search-clear" aria-label="ძიების გასუფთავება" @click="search=''">×</button><button class="header-search-submit" aria-label="ძებნა" @click="submitSearch"><Search :size="20" /></button><div v-if="searchFocused && search.length >= 2" class="search-dropdown"><div class="search-label"><span>ძიების შედეგები</span><b>{{ allProducts.filter(p => p.name.toLowerCase().includes(search.toLowerCase()) || p.category.toLowerCase().includes(search.toLowerCase())).length }} პროდუქტი</b></div><button v-for="product in searchResults" :key="product.id" @click="openSearchProduct(product)"><img :src="product.image"><span><small>{{product.category}}</small><strong>{{product.name}}</strong></span><b>{{product.price.toLocaleString()}} ₾</b><ChevronRight :size="16" /></button><div v-if="!searchResults.length" class="search-empty"><Search :size="22" /><span>„{{search}}“ ვერ მოიძებნა</span></div><button v-else class="all-results" @click="submitSearch">ყველა შედეგის ნახვა <ArrowRight :size="16" /></button></div></div>
+        <button
+          class="icon-btn mobile-only"
+          aria-label="მენიუს გახსნა"
+          @click="mobileMenu = true"
+        >
+          <Menu />
+        </button>
+        <a
+          class="logo"
+          href="#"
+          @click.prevent="goHome"
+        >
+          <span class="logo-mark brand-logo-mark">
+            <img
+              src="/agrotrade_logo.png"
+              alt="Agro Trade"
+            />
+          </span>
+          <span>
+            AGRO
+            <span>TRADE</span>
+            <small>ტექნიკა, რომელიც მუშაობს</small>
+          </span>
+        </a>
+        <div
+          class="search-box"
+          @focusin="searchFocused=true"
+          @focusout="closeSearchSuggestions"
+        >
+          <Search :size="20" />
+          <input
+            v-model="search"
+            aria-label="პროდუქტის ძებნა"
+            @keydown.enter="submitSearch"
+            placeholder="მოძებნე პროდუქტი, ბრენდი ან კატეგორია..."
+          />
+          <button
+            v-if="search"
+            class="search-clear"
+            aria-label="ძიების გასუფთავება"
+            @click="search=''"
+          >
+            ×
+          </button>
+          <button
+            class="header-search-submit"
+            aria-label="ძებნა"
+            @click="submitSearch"
+          >
+            <Search :size="20" />
+          </button>
+          <div
+            v-if="searchFocused && search.length >= 2"
+            class="search-dropdown"
+          >
+            <div class="search-label">
+              <span>ძიების შედეგები</span>
+              <b>
+                {{ allProducts.filter(p => p.name.toLowerCase().includes(search.toLowerCase()) || p.category.toLowerCase().includes(search.toLowerCase())).length }}
+                პროდუქტი
+              </b>
+            </div>
+            <button
+              v-for="product in searchResults"
+              :key="product.id"
+              @click="openSearchProduct(product)"
+            >
+              <img :src="product.image" />
+              <span>
+                <small>{{product.category}}</small>
+                <strong>{{product.name}}</strong>
+              </span>
+              <b>{{product.price.toLocaleString()}} ₾</b>
+              <ChevronRight :size="16" />
+            </button>
+            <div
+              v-if="!searchResults.length"
+              class="search-empty"
+            >
+              <Search :size="22" />
+              <span>„{{search}}“ ვერ მოიძებნა</span>
+            </div>
+            <button
+              v-else
+              class="all-results"
+              @click="submitSearch"
+            >
+              ყველა შედეგის ნახვა
+              <ArrowRight :size="16" />
+            </button>
+          </div>
+        </div>
         <div class="header-actions">
-          <a class="phone" href="tel:+995598850503"><Phone :size="19" /><span><small>დაგვიკავშირდი</small>+995 598 850 503</span></a>
-          <button class="icon-btn account-button" :title="currentUser ? `${currentUser.firstName} • ${currentUser.role}` : 'შესვლა / რეგისტრაცია'" @click="handleAccountClick"><CircleUserRound /><small v-if="currentUser">{{ currentUser.role }}</small></button>
-          <button class="icon-btn cart-button" aria-label="კალათა" @click="openCart"><ShoppingBag /><b>{{ cartItems.reduce((sum,item)=>sum+item.qty,0) }}</b></button>
+          <a
+            class="phone"
+            href="tel:+995598850503"
+          >
+            <Phone :size="19" />
+            <span>
+              <small>დაგვიკავშირდი</small>
+              +995 598 850 503
+            </span>
+          </a>
+          <button
+            class="icon-btn account-button"
+            :title="currentUser ? `${currentUser.firstName} • ${currentUser.role}` : 'შესვლა / რეგისტრაცია'"
+            @click="handleAccountClick"
+          >
+            <CircleUserRound />
+            <small v-if="currentUser">{{ currentUser.role }}</small>
+          </button>
+          <button
+            class="icon-btn cart-button"
+            aria-label="კალათა"
+            @click="openCart"
+          >
+            <ShoppingBag />
+            <b>{{ cartItems.reduce((sum,item)=>sum+item.qty,0) }}</b>
+          </button>
         </div>
       </div>
       <nav class="wrap desktop-nav">
-        <button class="catalog-btn" :class="{open:catalogOpen}" @click="catalogOpen=!catalogOpen"><Menu :size="18" /> ყველა კატეგორია <ChevronDown :size="16" /></button>
-        <a href="#" @click.prevent="openProductsPage('ყველა')">პროდუქცია</a><a href="/categories" @click.prevent="scrollToSection('categories')">კატეგორიები</a><a href="#" @click.prevent="openOffersPage">სპეც. შეთავაზებები</a><a href="#" @click.prevent="scrollToSection('service-info')">ჩვენს შესახებ</a><a href="/contact" @click.prevent="scrollToSection('contact')">კონტაქტი</a>
-        <span class="nav-location"><MapPin :size="16" /> თბილისი</span>
+        <button
+          class="catalog-btn"
+          :class="{open:catalogOpen}"
+          @click="catalogOpen=!catalogOpen"
+        >
+          <Menu :size="18" />
+          ყველა კატეგორია
+          <ChevronDown :size="16" />
+        </button>
+        <a
+          href="#"
+          @click.prevent="openProductsPage('ყველა')"
+        >
+          პროდუქცია
+        </a>
+        <a
+          href="/categories"
+          @click.prevent="scrollToSection('categories')"
+        >
+          კატეგორიები
+        </a>
+        <a
+          href="#"
+          @click.prevent="openOffersPage"
+        >
+          სპეც. შეთავაზებები
+        </a>
+        <a
+          href="#"
+          @click.prevent="scrollToSection('service-info')"
+        >
+          ჩვენს შესახებ
+        </a>
+        <a
+          href="/contact"
+          @click.prevent="scrollToSection('contact')"
+        >
+          კონტაქტი
+        </a>
+        <span class="nav-location">
+          <MapPin :size="16" />
+          თბილისი
+        </span>
       </nav>
       <transition name="catalog-fade">
-        <div v-if="catalogOpen" class="catalog-menu">
+        <div
+          v-if="catalogOpen"
+          class="catalog-menu"
+        >
           <div class="wrap catalog-grid">
             <div class="catalog-main-list">
-              <button class="catalog-card catalog-all" @click="chooseCategory('ყველა')">
+              <button
+                class="catalog-card catalog-all"
+                @click="chooseCategory('ყველა')"
+              >
                 <span class="catalog-icon">✦</span>
-                <span><strong>ყველა პროდუქტი</strong><small>{{ allProducts.length }} პროდუქტი</small></span>
+                <span>
+                  <strong>ყველა პროდუქტი</strong>
+                  <small>{{ allProducts.length }} პროდუქტი</small>
+                </span>
                 <ChevronRight :size="16" />
               </button>
-              <div v-for="(category,index) in catalogCategories" :key="category.id || category.name" class="catalog-item" :class="{active:selectedCatalogCategory?.name===category.name}" @mouseenter="setCatalogPreview(category)" @focusin="setCatalogPreview(category)">
-                <button class="catalog-card" @click="chooseCategory(category.name)">
+              <div
+                v-for="(category,index) in catalogCategories"
+                :key="category.id || category.name"
+                class="catalog-item"
+                :class="{active:selectedCatalogCategory?.name===category.name}"
+                @mouseenter="setCatalogPreview(category)"
+                @focusin="setCatalogPreview(category)"
+              >
+                <button
+                  class="catalog-card"
+                  @click="chooseCategory(category.name)"
+                >
                   <span class="catalog-icon">{{ catalogIcon(index + 1) }}</span>
-                  <span><strong>{{ category.name }}</strong><small>{{ countCategoryTreeProducts(category) }} პროდუქტი</small></span>
+                  <span>
+                    <strong>{{ category.name }}</strong>
+                    <small>{{ countCategoryTreeProducts(category) }} პროდუქტი</small>
+                  </span>
                   <ChevronRight :size="16" />
                 </button>
-                <div v-if="category.children?.length" class="catalog-flyout">
-                  <div class="catalog-flyout-head"><strong>{{ category.name }}</strong><button @click="chooseCategory(category.name)">ყველას ნახვა</button></div>
-                  <button v-for="child in category.children" :key="child.id || child.name" @click="chooseCategory(child.name)">
+                <div
+                  v-if="category.children?.length"
+                  class="catalog-flyout"
+                >
+                  <div class="catalog-flyout-head">
+                    <strong>{{ category.name }}</strong>
+                    <button @click="chooseCategory(category.name)">ყველას ნახვა</button>
+                  </div>
+                  <button
+                    v-for="child in category.children"
+                    :key="child.id || child.name"
+                    @click="chooseCategory(child.name)"
+                  >
                     <span>{{ child.name }}</span>
                     <small>{{ countCategoryTreeProducts(child) }} პროდუქტი</small>
                   </button>
@@ -3026,118 +3216,637 @@ async function placeOrder(method) {
       </transition>
     </header>
 
-    <main v-if="routeNotFound" class="checkout-page wrap"><div class="success-card"><h1>გვერდი ვერ მოიძებნა</h1><p>ბმული არასწორია ან პროდუქტი აღარ არის ხელმისაწვდომი.</p><button class="primary-btn" @click="goHome">მთავარ გვერდზე დაბრუნება</button></div></main>
-    <main v-else-if="!paymentResultContent && !selectedProduct && !productsPage && !cartPage && !checkoutStep && !adminPage && !accountPage" class="home-page">
-      <section class="hero wrap" aria-label="ტექნიკა თქვენი მეურნეობისთვის">
+    <main
+      v-if="routeNotFound"
+      class="checkout-page wrap"
+    >
+      <div class="success-card">
+        <h1>გვერდი ვერ მოიძებნა</h1>
+        <p>ბმული არასწორია ან პროდუქტი აღარ არის ხელმისაწვდომი.</p>
+        <button
+          class="primary-btn"
+          @click="goHome"
+        >
+          მთავარ გვერდზე დაბრუნება
+        </button>
+      </div>
+    </main>
+    <main
+      v-else-if="!paymentResultContent && !selectedProduct && !productsPage && !cartPage && !checkoutStep && !adminPage && !accountPage"
+      class="home-page"
+    >
+      <section
+        class="hero wrap"
+        aria-label="ტექნიკა თქვენი მეურნეობისთვის"
+      >
         <div class="hero-visual">
-          <button v-if="heroOfferProduct" class="hero-product-visual" :aria-label="`${heroOfferProduct.name} — შეთავაზების ნახვა`" @click="openProductPage(heroOfferProduct)">
-            <img :key="heroOfferProduct.id" :src="heroOfferProduct.image" :alt="heroOfferProduct.name" fetchpriority="high" decoding="async" @error="useFallbackImage" />
+          <button
+            v-if="heroOfferProduct"
+            class="hero-product-visual"
+            :aria-label="`${heroOfferProduct.name} — შეთავაზების ნახვა`"
+            @click="openProductPage(heroOfferProduct)"
+          >
+            <img
+              :key="heroOfferProduct.id"
+              :src="heroOfferProduct.image"
+              :alt="heroOfferProduct.name"
+              fetchpriority="high"
+              decoding="async"
+              @error="useFallbackImage"
+            />
           </button>
-          <img v-else :src="publicAssetUrl('category-images/traqtorebi.jpg')" alt="აგროტექნიკა" fetchpriority="high" decoding="async" />
+          <img
+            v-else
+            :src="publicAssetUrl('category-images/traqtorebi.jpg')"
+            alt="აგროტექნიკა"
+            fetchpriority="high"
+            decoding="async"
+          />
         </div>
         <div class="hero-content">
-          <span class="eyebrow"><span></span> AGROTRADE · შენი მეურნეობის პარტნიორი</span>
-          <h1>ტექნიკა, რომელიც<br><em>შენს საქმეს წინ წევს.</em></h1>
+          <span class="eyebrow">
+            <span></span>
+            AGROTRADE · შენი მეურნეობის პარტნიორი
+          </span>
+          <h1>
+            ტექნიკა, რომელიც
+            <br />
+            <em>შენს საქმეს წინ წევს.</em>
+          </h1>
           <p>სანდო აგროტექნიკა და პროფესიონალური რჩევა — შენი მეურნეობის ყოველი ახალი დღისთვის.</p>
-          <div class="hero-actions"><a class="primary-btn" href="#" @click.prevent="openProductsPage('ყველა')">პროდუქციის ნახვა <ArrowRight :size="19" /></a></div>
+          <div class="hero-actions">
+            <a
+              class="primary-btn"
+              href="#"
+              @click.prevent="openProductsPage('ყველა')"
+            >
+              პროდუქციის ნახვა
+              <ArrowRight :size="19" />
+            </a>
+          </div>
         </div>
-        <div v-if="heroOfferProduct" class="hero-slide-caption">
-          <button class="hero-slide-product" @click="openProductPage(heroOfferProduct)"><span>−{{ discountPercent(heroOfferProduct) }}%</span>{{ heroOfferProduct.name }} <ArrowRight :size="16" /></button>
-          <div v-if="heroOfferProducts.length > 1" class="hero-slide-dots" aria-label="შეთავაზების არჩევა">
-            <button v-for="(product, index) in heroOfferProducts" :key="product.id" :class="{active:index===heroOfferIndex}" :aria-label="`${product.name} ჩვენება`" :aria-pressed="index===heroOfferIndex" @click="setHeroOffer(index)"></button>
+        <div
+          v-if="heroOfferProduct"
+          class="hero-slide-caption"
+        >
+          <button
+            class="hero-slide-product"
+            @click="openProductPage(heroOfferProduct)"
+          >
+            <span>−{{ discountPercent(heroOfferProduct) }}%</span>
+            {{ heroOfferProduct.name }}
+            <ArrowRight :size="16" />
+          </button>
+          <div
+            v-if="heroOfferProducts.length > 1"
+            class="hero-slide-dots"
+            aria-label="შეთავაზების არჩევა"
+          >
+            <button
+              v-for="(product, index) in heroOfferProducts"
+              :key="product.id"
+              :class="{active:index===heroOfferIndex}"
+              :aria-label="`${product.name} ჩვენება`"
+              :aria-pressed="index===heroOfferIndex"
+              @click="setHeroOffer(index)"
+            ></button>
           </div>
         </div>
       </section>
 
-      <section class="benefits wrap" id="services">
-        <div><Truck /><span><strong>სწრაფი მიწოდება</strong><small>მთელი საქართველოს მასშტაბით</small></span></div>
-        <div><ShieldCheck /><span><strong>ოფიციალური გარანტია</strong><small>ყველა ტექნიკაზე</small></span></div>
-        <div><PackageCheck /><span><strong>ნაწილები და სერვისი</strong><small>ერთ სივრცეში</small></span></div>
-        <div><Phone /><span><strong>პროფესიონალური რჩევა</strong><small>დაგეხმარებით არჩევაში</small></span></div>
-      </section>
-
-      <section class="section wrap" id="categories">
-        <div class="section-head"><div><span class="eyebrow">პოპულარული არჩევანი</span><h2>იპოვე კატეგორიის მიხედვით</h2></div><a href="#" @click.prevent="openProductsPage('ყველა')">ყველა კატეგორია <ArrowRight :size="18" /></a></div>
-        <div v-if="categories.length" class="category-grid">
-          <article v-for="category in categories" :key="category.name" tabindex="0" role="link" @keydown.enter="openProductsPage(category.name)" @keydown.space.prevent="openProductsPage(category.name)" @click="openProductsPage(category.name)">
-            <img :src="category.image" :alt="category.name" loading="lazy" />
-            <div><small>{{ category.count }} პროდუქტი</small><h3>{{ category.name }}</h3><span>ნახვა <ArrowRight :size="16" /></span></div>
-          </article>
+      <section
+        class="benefits wrap"
+        id="services"
+      >
+        <div>
+          <Truck />
+          <span>
+            <strong>სწრაფი მიწოდება</strong>
+            <small>მთელი საქართველოს მასშტაბით</small>
+          </span>
+        </div>
+        <div>
+          <ShieldCheck />
+          <span>
+            <strong>ოფიციალური გარანტია</strong>
+            <small>ყველა ტექნიკაზე</small>
+          </span>
+        </div>
+        <div>
+          <PackageCheck />
+          <span>
+            <strong>ნაწილები და სერვისი</strong>
+            <small>ერთ სივრცეში</small>
+          </span>
+        </div>
+        <div>
+          <Phone />
+          <span>
+            <strong>პროფესიონალური რჩევა</strong>
+            <small>დაგეხმარებით არჩევაში</small>
+          </span>
         </div>
       </section>
 
-      <section class="home-products section wrap">
-        <div class="section-head"><div><span class="eyebrow">ხშირად ყიდულობენ</span><h2>ყველაზე მოთხოვნადი ტექნიკა</h2><small class="result-count">სწრაფი არჩევანი სეზონური სამუშაოებისთვის</small></div><a href="#" @click.prevent="openProductsPage('ყველა')">სრული კატალოგი <ArrowRight :size="18" /></a></div>
-        <div v-if="bestSellerProducts.length" class="home-product-grid">
-          <article v-for="product in bestSellerProducts" :key="product.id" class="home-product-card">
-            <div class="home-product-media"><span v-if="discountPercent(product) > 0" class="badge">−{{ discountPercent(product) }}%</span><button class="home-product-open" :aria-label="product.name" @click="openProductPage(product)"><img :src="product.image" :alt="product.name" loading="lazy" @error="useFallbackImage"></button><button class="home-wish" :class="{active: wishlist.has(product.id)}" :aria-pressed="wishlist.has(product.id)" :aria-label="`${product.name} — სურვილების სიაში`" @click="toggleWishlist(product.id)"><Heart :size="18" /></button></div>
-            <div class="home-product-info">
-              <small>{{ product.category }}</small>
-              <h3><button @click="openProductPage(product)">{{ product.name }}</button></h3>
-              <p class="home-stock" :class="{out: !isInStock(product)}"><span></span>{{ isInStock(product) ? 'მარაგშია' : 'არ არის მარაგში' }}</p>
-              <div class="home-product-bottom"><div><del v-if="discountPercent(product) > 0">{{ product.oldPrice.toLocaleString() }} ₾</del><strong>{{ product.price.toLocaleString() }} ₾</strong></div><button :disabled="!isInStock(product)" :aria-label="`${product.name} — კალათაში დამატება`" @click="addToCart(product)"><ShoppingBag :size="18" /> {{ isInStock(product) ? 'დამატება' : 'არ არის' }}</button></div>
+      <section
+        class="section wrap"
+        id="categories"
+      >
+        <div class="section-head">
+          <div>
+            <span class="eyebrow">პოპულარული არჩევანი</span>
+            <h2>იპოვე კატეგორიის მიხედვით</h2>
+          </div>
+          <a
+            href="#"
+            @click.prevent="openProductsPage('ყველა')"
+          >
+            ყველა კატეგორია
+            <ArrowRight :size="18" />
+          </a>
+        </div>
+        <div
+          v-if="categories.length"
+          class="category-grid"
+        >
+          <article
+            v-for="category in categories"
+            :key="category.name"
+            tabindex="0"
+            role="link"
+            @keydown.enter="openProductsPage(category.name)"
+            @keydown.space.prevent="openProductsPage(category.name)"
+            @click="openProductsPage(category.name)"
+          >
+            <img
+              :src="category.image"
+              :alt="category.name"
+              loading="lazy"
+            />
+            <div>
+              <small>{{ category.count }} პროდუქტი</small>
+              <h3>{{ category.name }}</h3>
+              <span>
+                ნახვა
+                <ArrowRight :size="16" />
+              </span>
             </div>
           </article>
         </div>
       </section>
 
-      <section v-if="heroOfferProducts.length" class="home-offers wrap" id="offers">
-        <div class="section-head"><div><span class="eyebrow">მეტი შესაძლებლობა, უკეთესი ფასი</span><h2>სპეციალური შეთავაზებები</h2></div><a href="#" @click.prevent="openOffersPage">ყველა შეთავაზება <ArrowRight :size="18" /></a></div>
-        <div class="home-offer-grid">
-          <article v-for="product in heroOfferProducts" :key="product.id" class="home-offer-card">
-            <div><span class="offer-discount">−{{ discountPercent(product) }}%</span><small>{{ product.category }}</small><h3><button @click="openProductPage(product)">{{ product.name }}</button></h3><div class="offer-price"><strong>{{ product.price.toLocaleString() }} ₾</strong><del>{{ product.oldPrice.toLocaleString() }} ₾</del></div><button class="offer-link" @click="openProductPage(product)">შეთავაზების ნახვა <ArrowRight :size="17" /></button></div>
-            <button class="offer-image" :aria-label="product.name" @click="openProductPage(product)"><img :src="product.image" :alt="product.name" loading="lazy" @error="useFallbackImage" /></button>
+      <section class="home-products section wrap">
+        <div class="section-head">
+          <div>
+            <span class="eyebrow">ხშირად ყიდულობენ</span>
+            <h2>ყველაზე მოთხოვნადი ტექნიკა</h2>
+            <small class="result-count">სწრაფი არჩევანი სეზონური სამუშაოებისთვის</small>
+          </div>
+          <a
+            href="#"
+            @click.prevent="openProductsPage('ყველა')"
+          >
+            სრული კატალოგი
+            <ArrowRight :size="18" />
+          </a>
+        </div>
+        <div
+          v-if="bestSellerProducts.length"
+          class="home-product-grid"
+        >
+          <article
+            v-for="product in bestSellerProducts"
+            :key="product.id"
+            class="home-product-card"
+          >
+            <div class="home-product-media">
+              <span
+                v-if="discountPercent(product) > 0"
+                class="badge"
+              >
+                −{{ discountPercent(product) }}%
+              </span>
+              <button
+                class="home-product-open"
+                :aria-label="product.name"
+                @click="openProductPage(product)"
+              >
+                <img
+                  :src="product.image"
+                  :alt="product.name"
+                  loading="lazy"
+                  @error="useFallbackImage"
+                />
+              </button>
+              <button
+                class="home-wish"
+                :class="{active: wishlist.has(product.id)}"
+                :aria-pressed="wishlist.has(product.id)"
+                :aria-label="`${product.name} — სურვილების სიაში`"
+                @click="toggleWishlist(product.id)"
+              >
+                <Heart :size="18" />
+              </button>
+            </div>
+            <div class="home-product-info">
+              <small>{{ product.category }}</small>
+              <h3>
+                <button @click="openProductPage(product)">{{ product.name }}</button>
+              </h3>
+              <p
+                class="home-stock"
+                :class="{out: !isInStock(product)}"
+              >
+                <span></span>
+                {{ isInStock(product) ? 'მარაგშია' : 'არ არის მარაგში' }}
+              </p>
+              <div class="home-product-bottom">
+                <div>
+                  <del v-if="discountPercent(product) > 0">
+                    {{ product.oldPrice.toLocaleString() }} ₾
+                  </del>
+                  <strong>{{ product.price.toLocaleString() }} ₾</strong>
+                </div>
+                <button
+                  :disabled="!isInStock(product)"
+                  :aria-label="`${product.name} — კალათაში დამატება`"
+                  @click="addToCart(product)"
+                >
+                  <ShoppingBag :size="18" />
+                  {{ isInStock(product) ? 'დამატება' : 'არ არის' }}
+                </button>
+              </div>
+            </div>
           </article>
         </div>
       </section>
 
-      <section v-if="brands.length" class="brand-strip wrap" aria-label="ბრენდები"><span>ბრენდები, რომლებსაც ვენდობით</span><div class="brand-marquee"><div><b v-for="brand in brands" :key="brand">{{ brand }}</b></div></div></section>
+      <section
+        v-if="heroOfferProducts.length"
+        class="home-offers wrap"
+        id="offers"
+      >
+        <div class="section-head">
+          <div>
+            <span class="eyebrow">მეტი შესაძლებლობა, უკეთესი ფასი</span>
+            <h2>სპეციალური შეთავაზებები</h2>
+          </div>
+          <a
+            href="#"
+            @click.prevent="openOffersPage"
+          >
+            ყველა შეთავაზება
+            <ArrowRight :size="18" />
+          </a>
+        </div>
+        <div class="home-offer-grid">
+          <article
+            v-for="product in heroOfferProducts"
+            :key="product.id"
+            class="home-offer-card"
+          >
+            <div>
+              <span class="offer-discount">−{{ discountPercent(product) }}%</span>
+              <small>{{ product.category }}</small>
+              <h3>
+                <button @click="openProductPage(product)">{{ product.name }}</button>
+              </h3>
+              <div class="offer-price">
+                <strong>{{ product.price.toLocaleString() }} ₾</strong>
+                <del>{{ product.oldPrice.toLocaleString() }} ₾</del>
+              </div>
+              <button
+                class="offer-link"
+                @click="openProductPage(product)"
+              >
+                შეთავაზების ნახვა
+                <ArrowRight :size="17" />
+              </button>
+            </div>
+            <button
+              class="offer-image"
+              :aria-label="product.name"
+              @click="openProductPage(product)"
+            >
+              <img
+                :src="product.image"
+                :alt="product.name"
+                loading="lazy"
+                @error="useFallbackImage"
+              />
+            </button>
+          </article>
+        </div>
+      </section>
 
+      <section
+        v-if="brands.length"
+        class="brand-strip wrap"
+        aria-label="ბრენდები"
+      >
+        <span>ბრენდები, რომლებსაც ვენდობით</span>
+        <div class="brand-marquee">
+          <div>
+            <b
+              v-for="brand in brands"
+              :key="brand"
+            >
+              {{ brand }}
+            </b>
+          </div>
+        </div>
+      </section>
 
-
-      <div class="home-metrics wrap" aria-label="Agrotrade რიცხვებში"><div><strong>{{ companyYearsOnMarket }}+</strong><span>წელი ბაზარზე</span></div><div><strong>{{ categories.length.toLocaleString() }}</strong><span>კატეგორია</span></div><div><strong>{{ allProducts.length.toLocaleString() }}</strong><span>პროდუქტი კატალოგში</span></div></div>
+      <div
+        class="home-metrics wrap"
+        aria-label="Agrotrade რიცხვებში"
+      >
+        <div>
+          <strong>{{ companyYearsOnMarket }}+</strong>
+          <span>წელი ბაზარზე</span>
+        </div>
+        <div>
+          <strong>{{ categories.length.toLocaleString() }}</strong>
+          <span>კატეგორია</span>
+        </div>
+        <div>
+          <strong>{{ allProducts.length.toLocaleString() }}</strong>
+          <span>პროდუქტი კატალოგში</span>
+        </div>
+      </div>
 
       <section class="consult-cta wrap">
         <div>
           <span class="eyebrow light">ვერ არჩევ?</span>
           <h2>გვითხარი რა სამუშაო გაქვს და სწორ ტექნიკას შეგარჩევინებთ</h2>
-          <p>მიწის ფართობი, საწვავი, სიმძლავრე, ბიუჯეტი — კონსულტანტი სწრაფად დაგეხმარება არჩევაში.</p>
+          <p>
+            მიწის ფართობი, საწვავი, სიმძლავრე, ბიუჯეტი — კონსულტანტი სწრაფად დაგეხმარება არჩევაში.
+          </p>
         </div>
         <div class="consult-actions">
-          <a href="tel:+995598850503"><Phone :size="18" /> დარეკვა</a>
-          <button @click="openProductsPage('მოტობლოკები')">მოტობლოკების ნახვა <ArrowRight :size="17" /></button>
+          <a href="tel:+995598850503">
+            <Phone :size="18" />
+            დარეკვა
+          </a>
+          <button @click="openProductsPage('მოტობლოკები')">
+            მოტობლოკების ნახვა
+            <ArrowRight :size="17" />
+          </button>
         </div>
       </section>
 
-      <section v-if="false" class="section products-section" id="products">
+      <section
+        v-if="false"
+        class="section products-section"
+        id="products"
+      >
         <div class="wrap">
-          <div class="section-head"><div><span class="eyebrow">{{ activeCategory === 'ყველა' ? 'რჩეული პროდუქცია' : 'კატეგორია' }}</span><h2>{{ activeCategory === 'ყველა' ? 'ყველაზე მოთხოვნადი' : activeCategory }}</h2><small class="result-count">ნაპოვნია {{ filteredProducts.length }} პროდუქტი</small></div><button class="filter-button"><SlidersHorizontal :size="17" /> ფილტრი</button></div>
-          <div class="tabs"><button v-for="cat in topCategoryTabs" :key="cat" :class="{active: activeCategory === cat}" @click="activeCategory = cat">{{ cat }}</button></div>
-          <div v-if="filteredProducts.length" class="product-grid">
-            <article v-for="product in displayedProducts" :key="product.id" class="product-card">
-              <div class="product-media" @click="openProductPage(product)"><span class="badge" :class="{ out: !isInStock(product) }">{{ productBadge(product) }}</span><button class="wish" :class="{active: wishlist.has(product.id)}" @click.stop="toggleWishlist(product.id)"><Heart :size="19" /></button><img :src="product.image" :alt="product.name" /></div>
-              <div class="product-info"><small>{{ product.category }}</small><h3 @click="openProductPage(product)">{{ product.name }}</h3><div class="card-trust"><span>განვადება</span><span>გარანტია</span></div><div class="price-row"><div><strong>{{ product.price.toLocaleString() }} ₾</strong><del v-if="product.oldPrice">{{ product.oldPrice.toLocaleString() }} ₾</del></div><button :disabled="!isInStock(product)" @click="addToCart(product)"><ShoppingBag :size="19" /></button></div><button class="compare-toggle" :class="{active: compareIds.includes(product.id)}" @click="toggleCompare(product)"><Scale :size="16" /> {{ compareIds.includes(product.id) ? 'შედარებიდან მოხსნა' : 'შედარება' }}</button><p class="stock" :class="{ out: !isInStock(product) }"><Check v-if="isInStock(product)" :size="14" /><X v-else :size="14" /> {{ stockLabel(product) }}</p></div>
+          <div class="section-head">
+            <div>
+              <span class="eyebrow">
+                {{ activeCategory === 'ყველა' ? 'რჩეული პროდუქცია' : 'კატეგორია' }}
+              </span>
+              <h2>{{ activeCategory === 'ყველა' ? 'ყველაზე მოთხოვნადი' : activeCategory }}</h2>
+              <small class="result-count">ნაპოვნია {{ filteredProducts.length }} პროდუქტი</small>
+            </div>
+            <button class="filter-button">
+              <SlidersHorizontal :size="17" />
+              ფილტრი
+            </button>
+          </div>
+          <div class="tabs">
+            <button
+              v-for="cat in topCategoryTabs"
+              :key="cat"
+              :class="{active: activeCategory === cat}"
+              @click="activeCategory = cat"
+            >
+              {{ cat }}
+            </button>
+          </div>
+          <div
+            v-if="filteredProducts.length"
+            class="product-grid"
+          >
+            <article
+              v-for="product in displayedProducts"
+              :key="product.id"
+              class="product-card"
+            >
+              <div
+                class="product-media"
+                @click="openProductPage(product)"
+              >
+                <span
+                  class="badge"
+                  :class="{ out: !isInStock(product) }"
+                >
+                  {{ productBadge(product) }}
+                </span>
+                <button
+                  class="wish"
+                  :class="{active: wishlist.has(product.id)}"
+                  @click.stop="toggleWishlist(product.id)"
+                >
+                  <Heart :size="19" />
+                </button>
+                <img
+                  :src="product.image"
+                  :alt="product.name"
+                />
+              </div>
+              <div class="product-info">
+                <small>{{ product.category }}</small>
+                <h3 @click="openProductPage(product)">{{ product.name }}</h3>
+                <div class="card-trust">
+                  <span>განვადება</span>
+                  <span>გარანტია</span>
+                </div>
+                <div class="price-row">
+                  <div>
+                    <strong>{{ product.price.toLocaleString() }} ₾</strong>
+                    <del v-if="product.oldPrice">{{ product.oldPrice.toLocaleString() }} ₾</del>
+                  </div>
+                  <button
+                    :disabled="!isInStock(product)"
+                    @click="addToCart(product)"
+                  >
+                    <ShoppingBag :size="19" />
+                  </button>
+                </div>
+                <button
+                  class="compare-toggle"
+                  :class="{active: compareIds.includes(product.id)}"
+                  @click="toggleCompare(product)"
+                >
+                  <Scale :size="16" />
+                  {{ compareIds.includes(product.id) ? 'შედარებიდან მოხსნა' : 'შედარება' }}
+                </button>
+                <p
+                  class="stock"
+                  :class="{ out: !isInStock(product) }"
+                >
+                  <Check
+                    v-if="isInStock(product)"
+                    :size="14"
+                  />
+                  <X
+                    v-else
+                    :size="14"
+                  />
+                  {{ stockLabel(product) }}
+                </p>
+              </div>
             </article>
           </div>
-          <div v-if="visibleCount < filteredProducts.length" class="load-more"><p>ნაჩვენებია {{ visibleCount }} / {{ filteredProducts.length }} პროდუქტი</p><div><span :style="{width:(visibleCount/filteredProducts.length*100)+'%'}"></span></div><button @click="visibleCount += 12">მეტის ჩვენება <Plus :size="17" /></button></div>
-          <div v-else class="empty-state"><Search /><h3>პროდუქტი ვერ მოიძებნა</h3><button @click="search=''; activeCategory='ყველა'">გასუფთავება</button></div>
+          <div
+            v-if="visibleCount < filteredProducts.length"
+            class="load-more"
+          >
+            <p>ნაჩვენებია {{ visibleCount }} / {{ filteredProducts.length }} პროდუქტი</p>
+            <div><span :style="{width:(visibleCount/filteredProducts.length*100)+'%'}"></span></div>
+            <button @click="visibleCount += 12">
+              მეტის ჩვენება
+              <Plus :size="17" />
+            </button>
+          </div>
+          <div
+            v-else
+            class="empty-state"
+          >
+            <Search />
+            <h3>პროდუქტი ვერ მოიძებნა</h3>
+            <button @click="search=''; activeCategory='ყველა'">გასუფთავება</button>
+          </div>
         </div>
       </section>
 
       <section class="guide section wrap">
-        <div class="section-head"><div><span class="eyebrow">მარტივი არჩევანი</span><h2>რისთვის გჭირდება ტექნიკა?</h2></div><p>აირჩიე სამუშაო — ჩვენ სწორ ტექნიკას გაჩვენებთ</p></div>
+        <div class="section-head">
+          <div>
+            <span class="eyebrow">მარტივი არჩევანი</span>
+            <h2>რისთვის გჭირდება ტექნიკა?</h2>
+          </div>
+          <p>აირჩიე სამუშაო — ჩვენ სწორ ტექნიკას გაჩვენებთ</p>
+        </div>
         <div class="guide-grid">
-          <article class="guide-large"><div><span>დიდი ნაკვეთისთვის</span><h3>მიწის დამუშავება</h3><p>მოტობლოკები, კულტივატორები და ყველა საჭირო აქსესუარი.</p><button @click="openProductsPage('მოტობლოკები')">შერჩევა <ArrowRight :size="17" /></button></div></article>
-          <article class="guide-small guide-power"><div><span>ენერგია ყველგან</span><h3>ელექტრო მომარაგება</h3><button @click="openProductsPage('გენერატორები')">გენერატორები <ChevronRight :size="16" /></button></div></article>
-          <article class="guide-small guide-garden"><div><span>მოვლილი გარემო</span><h3>ბაღის მოვლა</h3><button @click="openProductsPage('ბაღის ტექნიკა')">ტექნიკის ნახვა <ChevronRight :size="16" /></button></div></article>
+          <article class="guide-large">
+            <div>
+              <span>დიდი ნაკვეთისთვის</span>
+              <h3>მიწის დამუშავება</h3>
+              <p>მოტობლოკები, კულტივატორები და ყველა საჭირო აქსესუარი.</p>
+              <button @click="openProductsPage('მოტობლოკები')">
+                შერჩევა
+                <ArrowRight :size="17" />
+              </button>
+            </div>
+          </article>
+          <article class="guide-small guide-power">
+            <div>
+              <span>ენერგია ყველგან</span>
+              <h3>ელექტრო მომარაგება</h3>
+              <button @click="openProductsPage('გენერატორები')">
+                გენერატორები
+                <ChevronRight :size="16" />
+              </button>
+            </div>
+          </article>
+          <article class="guide-small guide-garden">
+            <div>
+              <span>მოვლილი გარემო</span>
+              <h3>ბაღის მოვლა</h3>
+              <button @click="openProductsPage('ბაღის ტექნიკა')">
+                ტექნიკის ნახვა
+                <ChevronRight :size="16" />
+              </button>
+            </div>
+          </article>
         </div>
       </section>
 
-      <section class="story-section about-section" id="service-info"><div class="wrap about-content"><div class="about-intro"><span class="eyebrow">თქვენი პარტნიორი სოფლის მეურნეობაში</span><h2>ჩვენ შესახებ</h2><p>„აგრო თრეიდი“ 2019 წლიდან აწვდის ქართულ ბაზარს სასოფლო-სამეურნეო ტექნიკას, სათადარიგო ნაწილებსა და პრაქტიკულ კონსულტაციას. ვარჩევთ ტექნიკას ისე, რომ მოერგოს რეალურ სამუშაოს, ბიუჯეტს და სეზონს.</p></div><div class="about-highlight"><strong>{{ companyYearsOnMarket }}+</strong><span>წელი ბაზარზე</span></div><div class="about-cards"><article><h3>რას გთავაზობთ</h3><p>მოტობლოკები, კულტივატორები, ტრაქტორები, ბაღის ტექნიკა, სათიბები, სათადარიგო ნაწილები და სერვისი.</p></article><article><h3>რატომ ჩვენ</h3><p>გამოცდილი გუნდი, სანდო ბრენდები, ხელმისაწვდომი პირობები და მხარდაჭერა შეძენის შემდეგაც.</p></article><article><h3>ფილიალები</h3><p>თბილისი — წერეთლის გამზ. N147<br>ზესტაფონი — რუსთაველის ქ. N60<br>ოკამი — მე-40 კმ</p></article></div><div v-if="brands.length" class="about-brands"><span>ბრენდები</span><p>{{ brands.join(', ') }}</p></div></div></section>
+      <section
+        class="story-section about-section"
+        id="service-info"
+      >
+        <div class="wrap about-content">
+          <div class="about-intro">
+            <span class="eyebrow">თქვენი პარტნიორი სოფლის მეურნეობაში</span>
+            <h2>ჩვენ შესახებ</h2>
+            <p>
+              „აგრო თრეიდი“ 2019 წლიდან აწვდის ქართულ ბაზარს სასოფლო-სამეურნეო ტექნიკას, სათადარიგო
+              ნაწილებსა და პრაქტიკულ კონსულტაციას. ვარჩევთ ტექნიკას ისე, რომ მოერგოს რეალურ
+              სამუშაოს, ბიუჯეტს და სეზონს.
+            </p>
+          </div>
+          <div class="about-highlight">
+            <strong>{{ companyYearsOnMarket }}+</strong>
+            <span>წელი ბაზარზე</span>
+          </div>
+          <div class="about-cards">
+            <article>
+              <h3>რას გთავაზობთ</h3>
+              <p>
+                მოტობლოკები, კულტივატორები, ტრაქტორები, ბაღის ტექნიკა, სათიბები, სათადარიგო ნაწილები
+                და სერვისი.
+              </p>
+            </article>
+            <article>
+              <h3>რატომ ჩვენ</h3>
+              <p>
+                გამოცდილი გუნდი, სანდო ბრენდები, ხელმისაწვდომი პირობები და მხარდაჭერა შეძენის
+                შემდეგაც.
+              </p>
+            </article>
+            <article>
+              <h3>ფილიალები</h3>
+              <p>
+                თბილისი — წერეთლის გამზ. N147
+                <br />
+                ზესტაფონი — რუსთაველის ქ. N60
+                <br />
+                ოკამი — მე-40 კმ
+              </p>
+            </article>
+          </div>
+          <div
+            v-if="brands.length"
+            class="about-brands"
+          >
+            <span>ბრენდები</span>
+            <p>{{ brands.join(', ') }}</p>
+          </div>
+        </div>
+      </section>
 
-      <section class="faq-section wrap"><div><span class="eyebrow">ხშირი კითხვები</span><h2>ყველაფერი, რაც შეძენამდე უნდა იცოდე</h2><p>ვერ იპოვე პასუხი? დაგვირეკე და ჩვენი კონსულტანტი დაგეხმარება.</p><a href="tel:+995598850503"><Phone :size="17" /> +995 598 850 503</a></div><div class="faq-list"><article v-for="(faq, index) in [['რამდენ ხანში ხდება მიწოდება?', 'თბილისში შეკვეთა ბარდება 1–2 სამუშაო დღეში, რეგიონებში — 2–4 სამუშაო დღეში.'],['აქვს თუ არა ტექნიკას გარანტია?', 'დიახ, ყველა ტექნიკას ახლავს ოფიციალური გარანტია. ვადა დამოკიდებულია კონკრეტულ ბრენდსა და მოდელზე.'],['შესაძლებელია ადგილზე კონსულტაცია?', 'რა თქმა უნდა. ჩვენს შოურუმში სპეციალისტი ტექნიკას ადგილზე გაჩვენებთ და შერჩევაში დაგეხმარებათ.'],['გაქვთ სათადარიგო ნაწილები და სერვისი?', 'დიახ, გვაქვს როგორც საგარანტიო სერვისი, ისე ყველაზე მოთხოვნადი სათადარიგო ნაწილები.']]" :key="faq[0]" :class="{open:openFaq===index}"><button @click="openFaq = openFaq === index ? -1 : index"><span>{{ faq[0] }}</span><Plus :size="20" /></button><p>{{ faq[1] }}</p></article></div></section>
+      <section class="faq-section wrap">
+        <div>
+          <span class="eyebrow">ხშირი კითხვები</span>
+          <h2>ყველაფერი, რაც შეძენამდე უნდა იცოდე</h2>
+          <p>ვერ იპოვე პასუხი? დაგვირეკე და ჩვენი კონსულტანტი დაგეხმარება.</p>
+          <a href="tel:+995598850503">
+            <Phone :size="17" />
+            +995 598 850 503
+          </a>
+        </div>
+        <div class="faq-list">
+          <article
+            v-for="(faq, index) in [['რამდენ ხანში ხდება მიწოდება?', 'თბილისში შეკვეთა ბარდება 1–2 სამუშაო დღეში, რეგიონებში — 2–4 სამუშაო დღეში.'],['აქვს თუ არა ტექნიკას გარანტია?', 'დიახ, ყველა ტექნიკას ახლავს ოფიციალური გარანტია. ვადა დამოკიდებულია კონკრეტულ ბრენდსა და მოდელზე.'],['შესაძლებელია ადგილზე კონსულტაცია?', 'რა თქმა უნდა. ჩვენს შოურუმში სპეციალისტი ტექნიკას ადგილზე გაჩვენებთ და შერჩევაში დაგეხმარებათ.'],['გაქვთ სათადარიგო ნაწილები და სერვისი?', 'დიახ, გვაქვს როგორც საგარანტიო სერვისი, ისე ყველაზე მოთხოვნადი სათადარიგო ნაწილები.']]"
+            :key="faq[0]"
+            :class="{open:openFaq===index}"
+          >
+            <button @click="openFaq = openFaq === index ? -1 : index">
+              <span>{{ faq[0] }}</span>
+              <Plus :size="20" />
+            </button>
+            <p>{{ faq[1] }}</p>
+          </article>
+        </div>
+      </section>
 
-      <section class="contact-section wrap" id="contact">
+      <section
+        class="contact-section wrap"
+        id="contact"
+      >
         <div>
           <span class="eyebrow light">კონტაქტი</span>
           <h2>გვეწვიე ან დაგვიკავშირდი</h2>
@@ -3145,48 +3854,198 @@ async function placeOrder(method) {
         </div>
         <div class="contact-card">
           <div class="contact-main-links">
-            <a class="contact-phone" href="tel:+995598850503"><Phone :size="19" /> +995 598 850 503</a>
+            <a
+              class="contact-phone"
+              href="tel:+995598850503"
+            >
+              <Phone :size="19" />
+              +995 598 850 503
+            </a>
             <a href="mailto:agrotradegeo@gmail.com">Email: agrotradegeo@gmail.com</a>
           </div>
-          <div class="contact-socials" aria-label="სოციალური ქსელები">
-            <a href="https://www.facebook.com/AGROTRADEGEO" target="_blank" rel="noopener">Facebook</a>
-            <a href="https://www.instagram.com/agrotradegeo/" target="_blank" rel="noopener">Instagram</a>
-            <a href="https://www.tiktok.com/@agro.trade3" target="_blank" rel="noopener">TikTok</a>
+          <div
+            class="contact-socials"
+            aria-label="სოციალური ქსელები"
+          >
+            <a
+              href="https://www.facebook.com/AGROTRADEGEO"
+              target="_blank"
+              rel="noopener"
+            >
+              Facebook
+            </a>
+            <a
+              href="https://www.instagram.com/agrotradegeo/"
+              target="_blank"
+              rel="noopener"
+            >
+              Instagram
+            </a>
+            <a
+              href="https://www.tiktok.com/@agro.trade3"
+              target="_blank"
+              rel="noopener"
+            >
+              TikTok
+            </a>
           </div>
           <div class="contact-locations">
-            <p><MapPin :size="16" /><span><strong>თბილისი</strong> წერეთლის გამზ. N147 <a href="https://maps.app.goo.gl/PvjEHT4oDRApxGAeA" target="_blank" rel="noopener">რუკაზე ნახვა</a></span></p>
-            <p><MapPin :size="16" /><span><strong>ოკამი</strong> თბილისი-სენაკი-ლესელიძის მე-40 კილომეტრი <a href="https://maps.app.goo.gl/3NDu29YprotRacKc9" target="_blank" rel="noopener">რუკაზე ნახვა</a></span></p>
-            <p><MapPin :size="16" /><span><strong>ზესტაფონი</strong> რუსთაველის ქ. N60 <a href="https://maps.app.goo.gl/BevpdezxUeabjfyn9" target="_blank" rel="noopener">რუკაზე ნახვა</a></span></p>
+            <p>
+              <MapPin :size="16" />
+              <span>
+                <strong>თბილისი</strong>
+                წერეთლის გამზ. N147
+                <a
+                  href="https://maps.app.goo.gl/PvjEHT4oDRApxGAeA"
+                  target="_blank"
+                  rel="noopener"
+                >
+                  რუკაზე ნახვა
+                </a>
+              </span>
+            </p>
+            <p>
+              <MapPin :size="16" />
+              <span>
+                <strong>ოკამი</strong>
+                თბილისი-სენაკი-ლესელიძის მე-40 კილომეტრი
+                <a
+                  href="https://maps.app.goo.gl/3NDu29YprotRacKc9"
+                  target="_blank"
+                  rel="noopener"
+                >
+                  რუკაზე ნახვა
+                </a>
+              </span>
+            </p>
+            <p>
+              <MapPin :size="16" />
+              <span>
+                <strong>ზესტაფონი</strong>
+                რუსთაველის ქ. N60
+                <a
+                  href="https://maps.app.goo.gl/BevpdezxUeabjfyn9"
+                  target="_blank"
+                  rel="noopener"
+                >
+                  რუკაზე ნახვა
+                </a>
+              </span>
+            </p>
           </div>
         </div>
       </section>
     </main>
 
-    <main v-else-if="productsPage" class="products-page">
-      <section class="section products-section products-page-section" id="products">
+    <main
+      v-else-if="productsPage"
+      class="products-page"
+    >
+      <section
+        class="section products-section products-page-section"
+        id="products"
+      >
         <div class="wrap">
-          <button class="back-link products-back" @click="goHome"><ArrowLeft :size="18" /> მთავარზე დაბრუნება</button>
-          <div class="section-head"><div><span class="eyebrow">{{ activeCategory === 'ყველა' ? 'ყველა პროდუქტი' : 'კატეგორია' }}</span><h2>{{ activeCategory === 'ყველა' ? 'პროდუქციის კატალოგი' : activeCategory }}</h2><small class="result-count">ნაპოვნია {{ filteredProducts.length }} პროდუქტი</small></div><button class="filter-button" @click="filterOpen=true"><SlidersHorizontal :size="17" /> ფილტრი</button></div>
+          <button
+            class="back-link products-back"
+            @click="goHome"
+          >
+            <ArrowLeft :size="18" />
+            მთავარზე დაბრუნება
+          </button>
+          <div class="section-head">
+            <div>
+              <span class="eyebrow">
+                {{ activeCategory === 'ყველა' ? 'ყველა პროდუქტი' : 'კატეგორია' }}
+              </span>
+              <h2>{{ activeCategory === 'ყველა' ? 'პროდუქციის კატალოგი' : activeCategory }}</h2>
+              <small class="result-count">ნაპოვნია {{ filteredProducts.length }} პროდუქტი</small>
+            </div>
+            <button
+              class="filter-button"
+              @click="filterOpen=true"
+            >
+              <SlidersHorizontal :size="17" />
+              ფილტრი
+            </button>
+          </div>
           <div class="catalog-layout">
             <aside class="filter-sidebar">
               <section class="filter-group">
                 <h3>ფასის ფილტრი</h3>
                 <div class="price-filter">
-                  <label><span>მინ.</span><input v-model="minPrice" type="number" min="0" placeholder="0" @input="visibleCount=12"></label>
-                  <label><span>მაქს.</span><input v-model="maxPrice" type="number" min="0" placeholder="15000" @input="visibleCount=12"></label>
+                  <label>
+                    <span>მინ.</span>
+                    <input
+                      v-model="minPrice"
+                      type="number"
+                      min="0"
+                      placeholder="0"
+                      @input="visibleCount=12"
+                    />
+                  </label>
+                  <label>
+                    <span>მაქს.</span>
+                    <input
+                      v-model="maxPrice"
+                      type="number"
+                      min="0"
+                      placeholder="15000"
+                      @input="visibleCount=12"
+                    />
+                  </label>
                 </div>
               </section>
               <section class="filter-group">
                 <h3>პროდუქტის კატეგორიები</h3>
                 <div class="category-filter-list">
-                  <button class="category-filter-row" :class="{active:activeCategory==='ყველა'}" @click="selectFilterCategory('ყველა')"><span>ყველა</span><b>{{ allProducts.length }}</b></button>
-                  <div v-for="category in catalogCategories" :key="category.id || category.name" class="category-filter-node">
-                    <div class="category-filter-row" :class="{active:activeCategory===category.name}">
-                      <button type="button" @click="selectFilterCategory(category.name)"><span>{{ category.name }}</span><b>{{ countCategoryTreeProducts(category) }}</b></button>
-                      <button v-if="category.children?.length" type="button" class="category-filter-arrow" :class="{open:isFilterCategoryExpanded(category)}" @click.stop="toggleFilterCategory(category)"><ChevronDown :size="14" /></button>
+                  <button
+                    class="category-filter-row"
+                    :class="{active:activeCategory==='ყველა'}"
+                    @click="selectFilterCategory('ყველა')"
+                  >
+                    <span>ყველა</span>
+                    <b>{{ allProducts.length }}</b>
+                  </button>
+                  <div
+                    v-for="category in catalogCategories"
+                    :key="category.id || category.name"
+                    class="category-filter-node"
+                  >
+                    <div
+                      class="category-filter-row"
+                      :class="{active:activeCategory===category.name}"
+                    >
+                      <button
+                        type="button"
+                        @click="selectFilterCategory(category.name)"
+                      >
+                        <span>{{ category.name }}</span>
+                        <b>{{ countCategoryTreeProducts(category) }}</b>
+                      </button>
+                      <button
+                        v-if="category.children?.length"
+                        type="button"
+                        class="category-filter-arrow"
+                        :class="{open:isFilterCategoryExpanded(category)}"
+                        @click.stop="toggleFilterCategory(category)"
+                      >
+                        <ChevronDown :size="14" />
+                      </button>
                     </div>
-                    <div v-if="category.children?.length && isFilterCategoryExpanded(category)" class="category-filter-children">
-                      <button v-for="child in category.children" :key="child.id || child.name" :class="{active:activeCategory===child.name}" @click="selectFilterCategory(child.name)"><span>{{ child.name }}</span><b>{{ countCategoryTreeProducts(child) }}</b></button>
+                    <div
+                      v-if="category.children?.length && isFilterCategoryExpanded(category)"
+                      class="category-filter-children"
+                    >
+                      <button
+                        v-for="child in category.children"
+                        :key="child.id || child.name"
+                        :class="{active:activeCategory===child.name}"
+                        @click="selectFilterCategory(child.name)"
+                      >
+                        <span>{{ child.name }}</span>
+                        <b>{{ countCategoryTreeProducts(child) }}</b>
+                      </button>
                     </div>
                   </div>
                 </div>
@@ -3194,17 +4053,43 @@ async function placeOrder(method) {
               <section class="filter-group">
                 <h3>ბრენდი</h3>
                 <div class="filter-pills">
-                  <button v-for="brand in brandFilterOptions" :key="brand" :class="{active:selectedBrand===brand}" @click="selectedBrand=brand; visibleCount=12">{{ brand }}</button>
+                  <button
+                    v-for="brand in brandFilterOptions"
+                    :key="brand"
+                    :class="{active:selectedBrand===brand}"
+                    @click="selectedBrand=brand; visibleCount=12"
+                  >
+                    {{ brand }}
+                  </button>
                 </div>
               </section>
               <section class="filter-group">
                 <h3>მდგომარეობა</h3>
-                <label class="filter-check"><input v-model="onlyInStock" type="checkbox" @change="visibleCount=12"><span></span> მხოლოდ მარაგში</label>
-                <label class="filter-check"><input v-model="onlyDiscounted" type="checkbox" @change="visibleCount=12"><span></span> ფასდაკლებული</label>
+                <label class="filter-check">
+                  <input
+                    v-model="onlyInStock"
+                    type="checkbox"
+                    @change="visibleCount=12"
+                  />
+                  <span></span>
+                  მხოლოდ მარაგში
+                </label>
+                <label class="filter-check">
+                  <input
+                    v-model="onlyDiscounted"
+                    type="checkbox"
+                    @change="visibleCount=12"
+                  />
+                  <span></span>
+                  ფასდაკლებული
+                </label>
               </section>
               <section class="filter-group">
                 <h3>სორტირება</h3>
-                <select v-model="sortBy" @change="visibleCount=12">
+                <select
+                  v-model="sortBy"
+                  @change="visibleCount=12"
+                >
                   <option value="popular">პოპულარული</option>
                   <option value="price-low">იაფიდან ძვირისკენ</option>
                   <option value="price-high">ძვირიდან იაფისკენ</option>
@@ -3212,89 +4097,494 @@ async function placeOrder(method) {
                   <option value="new">ახალი</option>
                 </select>
               </section>
-              <button class="sidebar-clear" @click="clearFilters">გასუფთავება</button>
+              <button
+                class="sidebar-clear"
+                @click="clearFilters"
+              >
+                გასუფთავება
+              </button>
             </aside>
             <div class="catalog-results">
-              <div class="tabs"><button v-for="cat in topCategoryTabs" :key="cat" :class="{active: activeCategory === cat}" @click="activeCategory = cat; visibleCount = 12">{{ cat }}</button></div>
-              <div v-if="filteredProducts.length" class="product-grid">
-                <article v-for="product in displayedProducts" :key="product.id" class="product-card">
-                  <div class="product-media" @click="openProductPage(product)"><span class="badge" :class="{ out: !isInStock(product) }">{{ productBadge(product) }}</span><button class="wish" :class="{active: wishlist.has(product.id)}" @click.stop="toggleWishlist(product.id)"><Heart :size="19" /></button><img :src="product.image" :alt="product.name" /></div>
-                  <div class="product-info"><small>{{ product.category }}</small><h3 @click="openProductPage(product)">{{ product.name }}</h3><div class="card-trust"><span>განვადება</span><span>გარანტია</span></div><div class="price-row"><div><strong>{{ product.price.toLocaleString() }} ₾</strong><del v-if="product.oldPrice">{{ product.oldPrice.toLocaleString() }} ₾</del></div><button :disabled="!isInStock(product)" @click="addToCart(product)"><ShoppingBag :size="19" /></button></div><button class="compare-toggle" :class="{active: compareIds.includes(product.id)}" @click="toggleCompare(product)"><Scale :size="16" /> {{ compareIds.includes(product.id) ? 'შედარებიდან მოხსნა' : 'შედარება' }}</button><p class="stock" :class="{ out: !isInStock(product) }"><Check v-if="isInStock(product)" :size="14" /><X v-else :size="14" /> {{ stockLabel(product) }}</p></div>
+              <div class="tabs">
+                <button
+                  v-for="cat in topCategoryTabs"
+                  :key="cat"
+                  :class="{active: activeCategory === cat}"
+                  @click="activeCategory = cat; visibleCount = 12"
+                >
+                  {{ cat }}
+                </button>
+              </div>
+              <div
+                v-if="filteredProducts.length"
+                class="product-grid"
+              >
+                <article
+                  v-for="product in displayedProducts"
+                  :key="product.id"
+                  class="product-card"
+                >
+                  <div
+                    class="product-media"
+                    @click="openProductPage(product)"
+                  >
+                    <span
+                      class="badge"
+                      :class="{ out: !isInStock(product) }"
+                    >
+                      {{ productBadge(product) }}
+                    </span>
+                    <button
+                      class="wish"
+                      :class="{active: wishlist.has(product.id)}"
+                      @click.stop="toggleWishlist(product.id)"
+                    >
+                      <Heart :size="19" />
+                    </button>
+                    <img
+                      :src="product.image"
+                      :alt="product.name"
+                    />
+                  </div>
+                  <div class="product-info">
+                    <small>{{ product.category }}</small>
+                    <h3 @click="openProductPage(product)">{{ product.name }}</h3>
+                    <div class="card-trust">
+                      <span>განვადება</span>
+                      <span>გარანტია</span>
+                    </div>
+                    <div class="price-row">
+                      <div>
+                        <strong>{{ product.price.toLocaleString() }} ₾</strong>
+                        <del v-if="product.oldPrice">{{ product.oldPrice.toLocaleString() }} ₾</del>
+                      </div>
+                      <button
+                        :disabled="!isInStock(product)"
+                        @click="addToCart(product)"
+                      >
+                        <ShoppingBag :size="19" />
+                      </button>
+                    </div>
+                    <button
+                      class="compare-toggle"
+                      :class="{active: compareIds.includes(product.id)}"
+                      @click="toggleCompare(product)"
+                    >
+                      <Scale :size="16" />
+                      {{ compareIds.includes(product.id) ? 'შედარებიდან მოხსნა' : 'შედარება' }}
+                    </button>
+                    <p
+                      class="stock"
+                      :class="{ out: !isInStock(product) }"
+                    >
+                      <Check
+                        v-if="isInStock(product)"
+                        :size="14"
+                      />
+                      <X
+                        v-else
+                        :size="14"
+                      />
+                      {{ stockLabel(product) }}
+                    </p>
+                  </div>
                 </article>
               </div>
-              <div v-if="visibleCount < filteredProducts.length" class="load-more"><p>ნაჩვენებია {{ visibleCount }} / {{ filteredProducts.length }} პროდუქტი</p><div><span :style="{width:(visibleCount/filteredProducts.length*100)+'%'}"></span></div><button @click="visibleCount += 12">მეტის ჩვენება <Plus :size="17" /></button></div>
-              <div v-else class="empty-state"><Search /><h3>პროდუქტი ვერ მოიძებნა</h3><button @click="search=''; activeCategory='ყველა'; clearFilters()">გასუფთავება</button></div>
+              <div
+                v-if="visibleCount < filteredProducts.length"
+                class="load-more"
+              >
+                <p>ნაჩვენებია {{ visibleCount }} / {{ filteredProducts.length }} პროდუქტი</p>
+                <div>
+                  <span :style="{width:(visibleCount/filteredProducts.length*100)+'%'}"></span>
+                </div>
+                <button @click="visibleCount += 12">
+                  მეტის ჩვენება
+                  <Plus :size="17" />
+                </button>
+              </div>
+              <div
+                v-else
+                class="empty-state"
+              >
+                <Search />
+                <h3>პროდუქტი ვერ მოიძებნა</h3>
+                <button @click="search=''; activeCategory='ყველა'; clearFilters()">
+                  გასუფთავება
+                </button>
+              </div>
             </div>
           </div>
         </div>
       </section>
     </main>
 
-    <main v-else-if="paymentResultContent" class="checkout-page wrap">
-      <div class="success-card" :class="`payment-result-${paymentResult}`">
-        <span aria-hidden="true"><Check v-if="paymentResult === 'success'" /><Clock3 v-else-if="paymentResult === 'pending'" /><X v-else /></span>
+    <main
+      v-else-if="paymentResultContent"
+      class="checkout-page wrap"
+    >
+      <div
+        class="success-card"
+        :class="`payment-result-${paymentResult}`"
+      >
+        <span aria-hidden="true">
+          <Check v-if="paymentResult === 'success'" />
+          <Clock3 v-else-if="paymentResult === 'pending'" />
+          <X v-else />
+        </span>
         <small>{{ paymentResultContent.eyebrow }}</small>
         <h1>{{ paymentResultContent.title }}</h1>
         <p>{{ paymentResultContent.text }}</p>
-        <p v-if="paymentResultOrder">შეკვეთის ნომერი: <strong>#{{ paymentResultOrder }}</strong></p>
-        <button v-if="paymentResult === 'pending'" class="primary-btn" :disabled="bogChecking" @click="verifyPaymentStatus">{{ bogChecking ? 'მოწმდება...' : 'სტატუსის გადამოწმება' }}</button>
-        <button class="primary-btn" @click="goHome">მთავარ გვერდზე დაბრუნება</button>
+        <p v-if="paymentResultOrder">
+          შეკვეთის ნომერი:
+          <strong>#{{ paymentResultOrder }}</strong>
+        </p>
+        <button
+          v-if="paymentResult === 'pending'"
+          class="primary-btn"
+          :disabled="bogChecking"
+          @click="verifyPaymentStatus"
+        >
+          {{ bogChecking ? 'მოწმდება...' : 'სტატუსის გადამოწმება' }}
+        </button>
+        <button
+          class="primary-btn"
+          @click="goHome"
+        >
+          მთავარ გვერდზე დაბრუნება
+        </button>
       </div>
     </main>
 
-    <main v-else-if="selectedProduct" class="product-page wrap">
-      <button class="back-link" @click="backToProducts"><ArrowLeft :size="18" /> პროდუქტებზე დაბრუნება</button>
-      <div class="breadcrumbs">მთავარი <ChevronRight :size="14" /> {{ selectedProduct.category }} <ChevronRight :size="14" /> {{ selectedProduct.name }}</div>
+    <main
+      v-else-if="selectedProduct"
+      class="product-page wrap"
+    >
+      <button
+        class="back-link"
+        @click="backToProducts"
+      >
+        <ArrowLeft :size="18" />
+        პროდუქტებზე დაბრუნება
+      </button>
+      <div class="breadcrumbs">
+        მთავარი
+        <ChevronRight :size="14" />
+        {{ selectedProduct.category }}
+        <ChevronRight :size="14" />
+        {{ selectedProduct.name }}
+      </div>
       <section class="product-detail">
-        <div class="gallery"><div class="thumbs"><button v-for="(image, index) in selectedProductImages" :key="image" :class="{active:index===selectedProductImageIndex}" @click="selectedProductImageIndex=index"><img :src="image" :alt="selectedProduct.name" @error="useFallbackImage" /></button></div><div class="main-image zoomable" @click="zoomOpen=true"><span class="badge" :class="{ out: !isInStock(selectedProduct) }">{{ productBadge(selectedProduct) }}</span><span class="zoom-hint">⌕ ფოტოს გადიდება</span><img :src="selectedProductImage" :alt="selectedProduct.name" @error="useFallbackImage" /></div></div>
-        <div class="detail-info"><span class="detail-category">{{ selectedProduct.category }} • SKU: {{ selectedProduct.sku || selectedProduct.id }}</span><h1>{{ selectedProduct.name }}</h1><p class="detail-copy">{{ selectedProductDescription }}</p><div class="detail-price"><strong>{{ selectedProduct.price.toLocaleString() }} ₾</strong><del v-if="selectedProduct.oldPrice">{{ selectedProduct.oldPrice.toLocaleString() }} ₾</del><span v-if="selectedProduct.oldPrice">ზოგავ {{ formatMoney(discountAmount(selectedProduct)) }} ₾</span></div><div class="monthly-payment"><CreditCard :size="18" /><span><small>განვადებით</small><strong>თვეში {{ monthlyPayment.toLocaleString() }} ₾-დან</strong></span><em>24 თვემდე</em></div><div class="installment-strip"><CreditCard :size="17" /><span><strong>განვადება ხელმისაწვდომია</strong><small>BOG / TBC  პირობებით</small></span></div><div class="availability" :class="{ out: !isInStock(selectedProduct) }"><span><Check v-if="isInStock(selectedProduct)" /><X v-else /> {{ stockLabel(selectedProduct) }}</span><small v-if="isInStock(selectedProduct)"><Clock3 :size="15" /> გაგზავნა დღესვე</small><small v-else>დაგვიკავშირდი ხელმისაწვდომობისთვის</small></div><ul class="spec-list"><li v-for="spec in selectedProduct.specs"><Check :size="16" /> {{ spec }}</li></ul><div class="buy-row"><div class="quantity"><button @click="detailQty=Math.max(1,detailQty-1)"><Minus :size="16" /></button><span>{{ detailQty }}</span><button @click="detailQty++"><Plus :size="16" /></button></div><button class="primary-btn buy-button" :disabled="!isInStock(selectedProduct)" @click="addToCart(selectedProduct, detailQty)"><ShoppingBag :size="19" /> {{ isInStock(selectedProduct) ? 'კალათაში დამატება' : 'არ არის მარაგში' }}</button><button class="icon-btn detail-wish" @click="toggleWishlist(selectedProduct.id)"><Heart :fill="wishlist.has(selectedProduct.id) ? 'currentColor' : 'none'" /></button></div><div class="product-contact-actions"><a href="tel:+995598850503"><Phone :size="17" /> დარეკვა</a><a :href="`https://wa.me/995598850503?text=${encodeURIComponent('გამარჯობა, მაინტერესებს: ' + selectedProduct.name)}`" target="_blank" rel="noopener">WhatsApp-ში კითხვა</a></div><button class="detail-compare" :class="{active: compareIds.includes(selectedProduct.id)}" @click="toggleCompare(selectedProduct)"><Scale :size="17" /> {{ compareIds.includes(selectedProduct.id) ? 'შედარებიდან მოხსნა' : 'პროდუქტის შედარება' }}</button><div class="safe-buy"><ShieldCheck /><span><strong>უსაფრთხო შენაძენი</strong><small>ოფიციალური გარანტია და დაბრუნება 14 დღის განმავლობაში</small></span></div></div>
+        <div class="gallery">
+          <div class="thumbs">
+            <button
+              v-for="(image, index) in selectedProductImages"
+              :key="image"
+              :class="{active:index===selectedProductImageIndex}"
+              @click="selectedProductImageIndex=index"
+            >
+              <img
+                :src="image"
+                :alt="selectedProduct.name"
+                @error="useFallbackImage"
+              />
+            </button>
+          </div>
+          <div
+            class="main-image zoomable"
+            @click="zoomOpen=true"
+          >
+            <span
+              class="badge"
+              :class="{ out: !isInStock(selectedProduct) }"
+            >
+              {{ productBadge(selectedProduct) }}
+            </span>
+            <span class="zoom-hint">⌕ ფოტოს გადიდება</span>
+            <img
+              :src="selectedProductImage"
+              :alt="selectedProduct.name"
+              @error="useFallbackImage"
+            />
+          </div>
+        </div>
+        <div class="detail-info">
+          <span class="detail-category">
+            {{ selectedProduct.category }} • SKU: {{ selectedProduct.sku || selectedProduct.id }}
+          </span>
+          <h1>{{ selectedProduct.name }}</h1>
+          <p class="detail-copy">{{ selectedProductDescription }}</p>
+          <div class="detail-price">
+            <strong>{{ selectedProduct.price.toLocaleString() }} ₾</strong>
+            <del v-if="selectedProduct.oldPrice">
+              {{ selectedProduct.oldPrice.toLocaleString() }} ₾
+            </del>
+            <span v-if="selectedProduct.oldPrice">
+              ზოგავ {{ formatMoney(discountAmount(selectedProduct)) }} ₾
+            </span>
+          </div>
+          <div class="monthly-payment">
+            <CreditCard :size="18" />
+            <span>
+              <small>განვადებით</small>
+              <strong>თვეში {{ monthlyPayment.toLocaleString() }} ₾-დან</strong>
+            </span>
+            <em>24 თვემდე</em>
+          </div>
+          <div class="installment-strip">
+            <CreditCard :size="17" />
+            <span>
+              <strong>განვადება ხელმისაწვდომია</strong>
+              <small>BOG / TBC პირობებით</small>
+            </span>
+          </div>
+          <div
+            class="availability"
+            :class="{ out: !isInStock(selectedProduct) }"
+          >
+            <span>
+              <Check v-if="isInStock(selectedProduct)" />
+              <X v-else />
+              {{ stockLabel(selectedProduct) }}
+            </span>
+            <small v-if="isInStock(selectedProduct)">
+              <Clock3 :size="15" />
+              გაგზავნა დღესვე
+            </small>
+            <small v-else>დაგვიკავშირდი ხელმისაწვდომობისთვის</small>
+          </div>
+          <ul class="spec-list">
+            <li v-for="spec in selectedProduct.specs">
+              <Check :size="16" />
+              {{ spec }}
+            </li>
+          </ul>
+          <div class="buy-row">
+            <div class="quantity">
+              <button @click="detailQty=Math.max(1,detailQty-1)"><Minus :size="16" /></button>
+              <span>{{ detailQty }}</span>
+              <button @click="detailQty++"><Plus :size="16" /></button>
+            </div>
+            <button
+              class="primary-btn buy-button"
+              :disabled="!isInStock(selectedProduct)"
+              @click="addToCart(selectedProduct, detailQty)"
+            >
+              <ShoppingBag :size="19" />
+              {{ isInStock(selectedProduct) ? 'კალათაში დამატება' : 'არ არის მარაგში' }}
+            </button>
+            <button
+              class="icon-btn detail-wish"
+              @click="toggleWishlist(selectedProduct.id)"
+            >
+              <Heart :fill="wishlist.has(selectedProduct.id) ? 'currentColor' : 'none'" />
+            </button>
+          </div>
+          <div class="product-contact-actions">
+            <a href="tel:+995598850503">
+              <Phone :size="17" />
+              დარეკვა
+            </a>
+            <a
+              :href="`https://wa.me/995598850503?text=${encodeURIComponent('გამარჯობა, მაინტერესებს: ' + selectedProduct.name)}`"
+              target="_blank"
+              rel="noopener"
+            >
+              WhatsApp-ში კითხვა
+            </a>
+          </div>
+          <button
+            class="detail-compare"
+            :class="{active: compareIds.includes(selectedProduct.id)}"
+            @click="toggleCompare(selectedProduct)"
+          >
+            <Scale :size="17" />
+            {{ compareIds.includes(selectedProduct.id) ? 'შედარებიდან მოხსნა' : 'პროდუქტის შედარება' }}
+          </button>
+          <div class="safe-buy">
+            <ShieldCheck />
+            <span>
+              <strong>უსაფრთხო შენაძენი</strong>
+              <small>ოფიციალური გარანტია და დაბრუნება 14 დღის განმავლობაში</small>
+            </span>
+          </div>
+        </div>
       </section>
       <section class="product-description-panel">
-        <div class="description-tabs"><button :class="{active:detailTab==='description'}" @click="detailTab='description'">აღწერა</button><button :class="{active:detailTab==='specs'}" @click="detailTab='specs'">მახასიათებლები</button><button :class="{active:detailTab==='delivery'}" @click="detailTab='delivery'">მიწოდება და გარანტია</button></div>
-        <div v-if="detailTab==='description'" class="description-grid">
+        <div class="description-tabs">
+          <button
+            :class="{active:detailTab==='description'}"
+            @click="detailTab='description'"
+          >
+            აღწერა
+          </button>
+          <button
+            :class="{active:detailTab==='specs'}"
+            @click="detailTab='specs'"
+          >
+            მახასიათებლები
+          </button>
+          <button
+            :class="{active:detailTab==='delivery'}"
+            @click="detailTab='delivery'"
+          >
+            მიწოდება და გარანტია
+          </button>
+        </div>
+        <div
+          v-if="detailTab==='description'"
+          class="description-grid"
+        >
           <article class="description-copy">
             <span class="eyebrow">პროდუქტის აღწერა</span>
             <h2>{{ selectedProduct.name }}</h2>
             <p>{{ selectedProductDescription }}</p>
-            <p>შეძენამდე შეგიძლია დაგვირეკო ან მოგვწერო WhatsApp-ში. კონსულტანტი შეგირჩევს სწორ სიმძლავრეს, აგიხსნის განვადების პირობებს და გეტყვის მიწოდების ზუსტ ვადას.</p>
+            <p>
+              შეძენამდე შეგიძლია დაგვირეკო ან მოგვწერო WhatsApp-ში. კონსულტანტი შეგირჩევს სწორ
+              სიმძლავრეს, აგიხსნის განვადების პირობებს და გეტყვის მიწოდების ზუსტ ვადას.
+            </p>
           </article>
           <aside class="description-highlights">
-            <div><Check :size="17" /><span><strong>ოფიციალური გარანტია</strong><small>სერვისი და მხარდაჭერა შეძენის შემდეგაც</small></span></div>
-            <div><Truck :size="17" /><span><strong>მიწოდება რეგიონებში</strong><small>თბილისი, ოკამი, ზესტაფონი და სხვა ქალაქები</small></span></div>
-            <div><CreditCard :size="17" /><span><strong>მოქნილი გადახდა</strong><small>ბარათი, განვადება და ნაწილ-ნაწილ გადახდა</small></span></div>
+            <div>
+              <Check :size="17" />
+              <span>
+                <strong>ოფიციალური გარანტია</strong>
+                <small>სერვისი და მხარდაჭერა შეძენის შემდეგაც</small>
+              </span>
+            </div>
+            <div>
+              <Truck :size="17" />
+              <span>
+                <strong>მიწოდება რეგიონებში</strong>
+                <small>თბილისი, ოკამი, ზესტაფონი და სხვა ქალაქები</small>
+              </span>
+            </div>
+            <div>
+              <CreditCard :size="17" />
+              <span>
+                <strong>მოქნილი გადახდა</strong>
+                <small>ბარათი, განვადება და ნაწილ-ნაწილ გადახდა</small>
+              </span>
+            </div>
           </aside>
         </div>
-        <div v-else-if="detailTab==='specs'" class="description-grid">
+        <div
+          v-else-if="detailTab==='specs'"
+          class="description-grid"
+        >
           <article class="description-copy">
             <span class="eyebrow">ტექნიკური დეტალები</span>
             <h2>მახასიათებლები</h2>
-            <ul class="description-specs"><li v-for="spec in selectedProduct.specs" :key="spec"><Check :size="16" /> {{ spec }}</li><li><Check v-if="isInStock(selectedProduct)" :size="16" /><X v-else :size="16" /> {{ stockLabel(selectedProduct) }}</li><li><Check :size="16" /> SKU: AG-{{ 3600 + selectedProduct.id }}</li></ul>
+            <ul class="description-specs">
+              <li
+                v-for="spec in selectedProduct.specs"
+                :key="spec"
+              >
+                <Check :size="16" />
+                {{ spec }}
+              </li>
+              <li>
+                <Check
+                  v-if="isInStock(selectedProduct)"
+                  :size="16"
+                />
+                <X
+                  v-else
+                  :size="16"
+                />
+                {{ stockLabel(selectedProduct) }}
+              </li>
+              <li>
+                <Check :size="16" />
+                SKU: AG-{{ 3600 + selectedProduct.id }}
+              </li>
+            </ul>
           </article>
           <aside class="description-highlights">
-            <div><PackageCheck :size="17" /><span><strong>შეფუთვა შემოწმებულია</strong><small>გაცემამდე პროდუქტი მოწმდება ვიზუალურად</small></span></div>
-            <div><Scale :size="17" /><span><strong>შედარება შეგიძლია</strong><small>შეადარე ორ პროდუქტს შორის ფასი და პარამეტრები</small></span></div>
-            <div><Phone :size="17" /><span><strong>კონსულტაცია შერჩევამდე</strong><small>გეტყვით შეესაბამება თუ არა შენს სამუშაოს</small></span></div>
+            <div>
+              <PackageCheck :size="17" />
+              <span>
+                <strong>შეფუთვა შემოწმებულია</strong>
+                <small>გაცემამდე პროდუქტი მოწმდება ვიზუალურად</small>
+              </span>
+            </div>
+            <div>
+              <Scale :size="17" />
+              <span>
+                <strong>შედარება შეგიძლია</strong>
+                <small>შეადარე ორ პროდუქტს შორის ფასი და პარამეტრები</small>
+              </span>
+            </div>
+            <div>
+              <Phone :size="17" />
+              <span>
+                <strong>კონსულტაცია შერჩევამდე</strong>
+                <small>გეტყვით შეესაბამება თუ არა შენს სამუშაოს</small>
+              </span>
+            </div>
           </aside>
         </div>
-        <div v-else class="description-grid">
+        <div
+          v-else
+          class="description-grid"
+        >
           <article class="description-copy">
             <span class="eyebrow">მიწოდება და გარანტია</span>
             <h2>როგორ მიიღებ პროდუქტს</h2>
-            <p>შეკვეთის შემდეგ დაგიკავშირდებით დეტალების დასაზუსტებლად. შესაძლებელია კურიერით მიწოდება ან მაღაზიიდან გატანა თბილისის, ოკამის და ზესტაფონის ფილიალებიდან.</p>
-            <p>პროდუქტზე ვრცელდება ოფიციალური გარანტია. პრობლემის შემთხვევაში მიიღებ კონსულტაციას, სერვისს და საჭიროებისას დაბრუნების პირობებს 14 დღის ფარგლებში.</p>
+            <p>
+              შეკვეთის შემდეგ დაგიკავშირდებით დეტალების დასაზუსტებლად. შესაძლებელია კურიერით
+              მიწოდება ან მაღაზიიდან გატანა თბილისის, ოკამის და ზესტაფონის ფილიალებიდან.
+            </p>
+            <p>
+              პროდუქტზე ვრცელდება ოფიციალური გარანტია. პრობლემის შემთხვევაში მიიღებ კონსულტაციას,
+              სერვისს და საჭიროებისას დაბრუნების პირობებს 14 დღის ფარგლებში.
+            </p>
           </article>
           <aside class="description-highlights">
-            <div><Truck :size="17" /><span><strong>მიწოდება რეგიონებში</strong><small>ვადას ოპერატორი დაგიზუსტებს შეკვეთისას</small></span></div>
-            <div><MapPin :size="17" /><span><strong>ფილიალიდან გატანა</strong><small>თბილისი, ოკამი ან ზესტაფონი</small></span></div>
-            <div><ShieldCheck :size="17" /><span><strong>გარანტია და დაბრუნება</strong><small>ოფიციალური მხარდაჭერა შეძენის შემდეგ</small></span></div>
+            <div>
+              <Truck :size="17" />
+              <span>
+                <strong>მიწოდება რეგიონებში</strong>
+                <small>ვადას ოპერატორი დაგიზუსტებს შეკვეთისას</small>
+              </span>
+            </div>
+            <div>
+              <MapPin :size="17" />
+              <span>
+                <strong>ფილიალიდან გატანა</strong>
+                <small>თბილისი, ოკამი ან ზესტაფონი</small>
+              </span>
+            </div>
+            <div>
+              <ShieldCheck :size="17" />
+              <span>
+                <strong>გარანტია და დაბრუნება</strong>
+                <small>ოფიციალური მხარდაჭერა შეძენის შემდეგ</small>
+              </span>
+            </div>
           </aside>
         </div>
       </section>
-      <section v-if="relatedProducts.length" class="related-products">
-        <div class="section-head"><div><span class="eyebrow">მსგავსი პროდუქტები</span><h2>შეიძლება ესეც დაგაინტერესოს</h2></div></div>
+      <section
+        v-if="relatedProducts.length"
+        class="related-products"
+      >
+        <div class="section-head">
+          <div>
+            <span class="eyebrow">მსგავსი პროდუქტები</span>
+            <h2>შეიძლება ესეც დაგაინტერესოს</h2>
+          </div>
+        </div>
         <div class="related-grid">
-          <article v-for="product in relatedProducts" :key="product.id" @click="openProductPage(product)">
-            <img :src="product.image" :alt="product.name">
+          <article
+            v-for="product in relatedProducts"
+            :key="product.id"
+            @click="openProductPage(product)"
+          >
+            <img
+              :src="product.image"
+              :alt="product.name"
+            />
             <span>{{ product.category }}</span>
             <strong>{{ product.name }}</strong>
             <b>{{ product.price.toLocaleString() }} ₾</b>
@@ -3302,118 +4592,1921 @@ async function placeOrder(method) {
         </div>
       </section>
       <section class="product-faq-panel">
-        <div class="section-head"><div><span class="eyebrow">ხშირი კითხვები</span><h2>რას კითხულობენ ამ პროდუქტზე?</h2></div></div>
+        <div class="section-head">
+          <div>
+            <span class="eyebrow">ხშირი კითხვები</span>
+            <h2>რას კითხულობენ ამ პროდუქტზე?</h2>
+          </div>
+        </div>
         <div class="product-faq-list">
-          <article v-for="(faq,index) in [
+          <article
+            v-for="(faq,index) in [
             ['შეიძლება განვადებით ყიდვა?', 'კი, შესაძლებელია BOG/TBC პირობებით. ზუსტი თვიური თანხა ბანკის პირობაზე და არჩეულ ვადაზეა დამოკიდებული.'],
             ['მიწოდება რეგიონებში გაქვთ?', 'კი, შეკვეთის შემდეგ ოპერატორი დაგიზუსტებს მისამართს, ვადას და მიწოდების ღირებულებას.'],
             ['როგორ მივხვდე ეს მოდელი მჭირდება თუ არა?', 'დაგვირეკე ან WhatsApp-ში მოგვწერე. გკითხავთ სამუშაოს ტიპს და ნაკვეთის ზომას, შემდეგ სწორ მოდელს შეგირჩევთ.'],
             ['გარანტია აქვს?', 'პროდუქტზე მოქმედებს ოფიციალური გარანტია და შეძენის შემდეგაც შეგიძლია სერვისის/კონსულტაციის მიღება.']
-          ]" :key="faq[0]" :class="{open:productFaqOpen===index}">
-            <button @click="productFaqOpen = productFaqOpen === index ? -1 : index"><span>{{ faq[0] }}</span><Plus :size="17" /></button>
+          ]"
+            :key="faq[0]"
+            :class="{open:productFaqOpen===index}"
+          >
+            <button @click="productFaqOpen = productFaqOpen === index ? -1 : index">
+              <span>{{ faq[0] }}</span>
+              <Plus :size="17" />
+            </button>
             <p>{{ faq[1] }}</p>
           </article>
         </div>
       </section>
     </main>
 
-    <main v-else-if="cartPage" class="cart-page wrap" @click="event => event.target.closest('.checkout-button') && startCheckout()">
-      <div class="cart-title"><div><button class="back-link" @click="goHome"><ArrowLeft :size="18" /> შოპინგის გაგრძელება</button><h1>შენი კალათა</h1><p>{{ cartItems.length }} პროდუქტი</p></div><div class="checkout-steps"><span class="active"><b>1</b> კალათა</span><i></i><span><b>2</b> მონაცემები</span><i></i><span><b>3</b> გადახდა</span></div></div>
+    <main
+      v-else-if="cartPage"
+      class="cart-page wrap"
+      @click="event => event.target.closest('.checkout-button') && startCheckout()"
+    >
+      <div class="cart-title">
+        <div>
+          <button
+            class="back-link"
+            @click="goHome"
+          >
+            <ArrowLeft :size="18" />
+            შოპინგის გაგრძელება
+          </button>
+          <h1>შენი კალათა</h1>
+          <p>{{ cartItems.length }} პროდუქტი</p>
+        </div>
+        <div class="checkout-steps">
+          <span class="active">
+            <b>1</b>
+            კალათა
+          </span>
+          <i></i>
+          <span>
+            <b>2</b>
+            მონაცემები
+          </span>
+          <i></i>
+          <span>
+            <b>3</b>
+            გადახდა
+          </span>
+        </div>
+      </div>
       <div class="cart-layout">
         <section class="cart-products">
-          <div class="cart-head"><span>პროდუქტი</span><span>რაოდენობა</span><span>ჯამი</span></div>
-          <article v-for="item in cartItems" :key="item.id" class="cart-item"><div class="cart-product"><div class="cart-image"><img :src="item.image" :alt="item.name"></div><div><small>{{ item.category }}</small><h3>{{ item.name }}</h3><span class="stock" :class="{ out: !isInStock(item) }"><Check v-if="isInStock(item)" :size="13" /><X v-else :size="13" /> {{ stockLabel(item) }}</span></div></div><div class="quantity"><button @click="item.qty=Math.max(1,item.qty-1)"><Minus :size="15" /></button><span>{{ item.qty }}</span><button @click="item.qty++"><Plus :size="15" /></button></div><strong>{{ (item.price*item.qty).toLocaleString() }} ₾</strong><button class="remove-item" @click="removeFromCart(item.id)"><Trash2 :size="18" /></button></article>
-          <div v-if="!cartItems.length" class="cart-empty"><ShoppingBag :size="28" /><h3>კალათა ცარიელია</h3><button @click="openProductsPage('ყველა')">პროდუქციის ნახვა</button></div>
-          <div v-else class="cart-note"><PackageCheck /><div><strong>მიწოდების პირობები</strong><p>{{ deliveryNoteText }}</p></div></div>
-          <div v-if="cartItems.length" class="cart-recommendations">
+          <div class="cart-head">
+            <span>პროდუქტი</span>
+            <span>რაოდენობა</span>
+            <span>ჯამი</span>
+          </div>
+          <article
+            v-for="item in cartItems"
+            :key="item.id"
+            class="cart-item"
+          >
+            <div class="cart-product">
+              <div class="cart-image">
+                <img
+                  :src="item.image"
+                  :alt="item.name"
+                />
+              </div>
+              <div>
+                <small>{{ item.category }}</small>
+                <h3>{{ item.name }}</h3>
+                <span
+                  class="stock"
+                  :class="{ out: !isInStock(item) }"
+                >
+                  <Check
+                    v-if="isInStock(item)"
+                    :size="13"
+                  />
+                  <X
+                    v-else
+                    :size="13"
+                  />
+                  {{ stockLabel(item) }}
+                </span>
+              </div>
+            </div>
+            <div class="quantity">
+              <button @click="item.qty=Math.max(1,item.qty-1)"><Minus :size="15" /></button>
+              <span>{{ item.qty }}</span>
+              <button @click="item.qty++"><Plus :size="15" /></button>
+            </div>
+            <strong>{{ (item.price*item.qty).toLocaleString() }} ₾</strong>
+            <button
+              class="remove-item"
+              @click="removeFromCart(item.id)"
+            >
+              <Trash2 :size="18" />
+            </button>
+          </article>
+          <div
+            v-if="!cartItems.length"
+            class="cart-empty"
+          >
+            <ShoppingBag :size="28" />
+            <h3>კალათა ცარიელია</h3>
+            <button @click="openProductsPage('ყველა')">პროდუქციის ნახვა</button>
+          </div>
+          <div
+            v-else
+            class="cart-note"
+          >
+            <PackageCheck />
+            <div>
+              <strong>მიწოდების პირობები</strong>
+              <p>{{ deliveryNoteText }}</p>
+            </div>
+          </div>
+          <div
+            v-if="cartItems.length"
+            class="cart-recommendations"
+          >
             <h3>ხშირად ამატებენ შეკვეთას</h3>
-            <article v-for="product in cartRecommendations" :key="product.id">
-              <img :src="product.image" :alt="product.name">
-              <span><strong>{{ product.name }}</strong><small>{{ product.price.toLocaleString() }} ₾</small></span>
+            <article
+              v-for="product in cartRecommendations"
+              :key="product.id"
+            >
+              <img
+                :src="product.image"
+                :alt="product.name"
+              />
+              <span>
+                <strong>{{ product.name }}</strong>
+                <small>{{ product.price.toLocaleString() }} ₾</small>
+              </span>
               <button @click="addToCart(product)">დამატება</button>
             </article>
           </div>
         </section>
-        <aside class="order-summary"><h2>შეკვეთის შეჯამება</h2><div class="summary-line"><span>პროდუქტები</span><strong>{{ cartSubtotal.toLocaleString() }} ₾</strong></div><div class="summary-line"><span>მიწოდება</span><strong :class="{free: !deliveryPrice}">{{ deliveryPriceText }}</strong></div><div class="summary-total"><span>სულ</span><strong>{{ orderTotal.toLocaleString() }} ₾</strong></div><div class="next-payment-note"><CreditCard :size="18" /><span><strong>გადახდის მეთოდს შემდეგ ნაბიჯზე აირჩევ</strong><small>განვადება, ნაწილ-ნაწილ ან ბარათით გადახდა</small></span></div><button class="checkout-button">შეკვეთის გაგრძელება <ArrowRight :size="19" /></button><p class="secure-note"><ShieldCheck :size="15" /> დაცული და უსაფრთხო გადახდა</p></aside>
+        <aside class="order-summary">
+          <h2>შეკვეთის შეჯამება</h2>
+          <div class="summary-line">
+            <span>პროდუქტები</span>
+            <strong>{{ cartSubtotal.toLocaleString() }} ₾</strong>
+          </div>
+          <div class="summary-line">
+            <span>მიწოდება</span>
+            <strong :class="{free: !deliveryPrice}">{{ deliveryPriceText }}</strong>
+          </div>
+          <div class="summary-total">
+            <span>სულ</span>
+            <strong>{{ orderTotal.toLocaleString() }} ₾</strong>
+          </div>
+          <div class="next-payment-note">
+            <CreditCard :size="18" />
+            <span>
+              <strong>გადახდის მეთოდს შემდეგ ნაბიჯზე აირჩევ</strong>
+              <small>განვადება, ნაწილ-ნაწილ ან ბარათით გადახდა</small>
+            </span>
+          </div>
+          <button class="checkout-button">
+            შეკვეთის გაგრძელება
+            <ArrowRight :size="19" />
+          </button>
+          <p class="secure-note">
+            <ShieldCheck :size="15" />
+            დაცული და უსაფრთხო გადახდა
+          </p>
+        </aside>
       </div>
     </main>
 
-    <main v-else-if="accountPage" class="account-page wrap"><div class="account-head"><button class="back-link" @click="goHome"><ArrowLeft :size="18" /> მთავარზე დაბრუნება</button><div><small>პირადი კაბინეტი</small><h1>{{ currentUser?.firstName }} {{ currentUser?.lastName }}</h1></div><button @click="logout">გამოსვლა</button></div><div class="account-grid"><section class="account-panel"><div class="panel-head"><div><h2>პირადი ინფორმაცია</h2><p>სახელი, ელფოსტა და მობილური</p></div><button @click="profileEditing=!profileEditing">{{ profileEditing ? 'დახურვა' : 'რედაქტირება' }}</button></div><div v-if="!profileEditing" class="account-info"><span><small>სახელი</small><strong>{{ currentUser?.firstName }} {{ currentUser?.lastName }}</strong></span><span><small>მობილური</small><strong>{{ currentUser?.phone }}</strong></span><span><small>ელფოსტა</small><strong>{{ currentUser?.email }}</strong><em class="email-verify-badge" :class="{verified: currentUser?.isEmailVerified}">{{ currentUser?.isEmailVerified ? 'დადასტურებულია' : 'დასადასტურებელია' }}</em><button v-if="!currentUser?.isEmailVerified" type="button" class="email-verify-resend" @click="resendVerificationEmail">ლინკის გაგზავნა</button></span><span><small>მისამართი</small><strong>{{ currentUser?.city || 'ქალაქი არ არის მითითებული' }}</strong><em>{{ buildProfileAddress(currentUser) || 'მისამართი არ არის მითითებული' }}</em><em v-if="currentUser?.addressNote">{{ currentUser.addressNote }}</em></span></div><form v-else class="account-form" @submit.prevent="saveProfile"><label><span>სახელი</span><input v-model="profileForm.firstName"></label><label><span>გვარი</span><input v-model="profileForm.lastName"></label><label><span>მობილური</span><input v-model="profileForm.phone"></label><label><span>ელფოსტა</span><input v-model="profileForm.email" type="email" :disabled="currentUser?.isEmailVerified"><small v-if="currentUser?.isEmailVerified">დადასტურებული ელფოსტა არ რედაქტირდება.</small></label><label><span>ქალაქი / სოფელი</span><input v-model="profileForm.city" placeholder="მაგ: თბილისი"></label><label><span>რეგიონი / უბანი</span><input v-model="profileForm.region" placeholder="მაგ: დიდუბე"></label><label><span>ქუჩა</span><input v-model="profileForm.street" placeholder="ქუჩის დასახელება"></label><label><span>კორპუსი / ბინა</span><input v-model="profileForm.building" placeholder="კორპუსი, სადარბაზო, ბინა"></label><label class="full"><span>დამატებითი მინიშნება</span><input v-model="profileForm.addressNote" placeholder="მაგ: შესასვლელი ეზოდან"></label><button type="button" @click="profileEditing=false; syncProfileForm()">გაუქმება</button><button type="submit">შენახვა</button></form></section><section class="account-panel account-orders"><div v-if="!selectedUserOrder"><div class="panel-head"><div><h2>ჩემი შეკვეთები</h2><p>{{ userOrdersLoading ? 'იტვირთება...' : `${userOrders.length} შეკვეთა` }}</p></div><button @click="loadUserOrders">განახლება</button></div><OrderTable :orders="userOrders" :labels="orderTableLabels" show-date :format-date="formatOrderDate" :empty-text="!userOrdersLoading ? 'შეკვეთები ჯერ არ გაქვს.' : ''" @open="openUserOrder" /></div><div v-else class="account-order-detail"><div class="admin-order-detail-head"><button class="back-link" @click="closeUserOrder"><ArrowLeft :size="18" /> შეკვეთებში დაბრუნება</button><div><small>{{ formatOrderDate(selectedUserOrder.createdAt) }}</small><h2>{{ selectedUserOrder.orderNumber }}</h2></div><em>{{ selectedUserOrder.status }}</em></div><div class="admin-order-detail-grid"><article><small>გადახდა</small><strong>{{ selectedUserOrder.paymentLabel }}</strong><span>ჯამი: {{ Number(selectedUserOrder.total).toLocaleString() }} ₾</span></article><article><small>მიწოდება</small><strong>{{ deliveryMethodLabel(selectedUserOrder.delivery?.method) }}</strong><span>{{ selectedUserOrder.delivery?.method === 'pickup' ? selectedUserOrder.delivery?.pickupBranch : `${selectedUserOrder.delivery?.city}, ${selectedUserOrder.delivery?.address}` }}</span></article><article><small>სტატუსი</small><strong>{{ selectedUserOrder.status }}</strong><span>{{ selectedUserOrder.orderNumber }}</span></article></div><div class="admin-order-items"><h3>შეძენილი პროდუქტები</h3><div v-for="item in selectedUserOrder.items" :key="item.id" class="admin-order-item"><img :src="item.productImageUrl || productImageFallback" :alt="item.productName" @error="useFallbackImage"><span><strong>{{ item.productName }}</strong><small>{{ item.productSku || item.productCategory || 'პროდუქტი' }}</small></span><b>{{ item.quantity }} × {{ Number(item.unitPrice).toLocaleString() }} ₾</b><strong>{{ Number(item.lineTotal).toLocaleString() }} ₾</strong></div></div><div class="admin-order-totals"><span><small>პროდუქტები</small><strong>{{ Number(selectedUserOrder.subtotal).toLocaleString() }} ₾</strong></span><span><small>მიწოდება</small><strong>{{ Number(selectedUserOrder.deliveryPrice).toLocaleString() }} ₾</strong></span><span><small>სულ</small><strong>{{ Number(selectedUserOrder.total).toLocaleString() }} ₾</strong></span></div></div></section></div></main>
+    <main
+      v-else-if="accountPage"
+      class="account-page wrap"
+    >
+      <div class="account-head">
+        <button
+          class="back-link"
+          @click="goHome"
+        >
+          <ArrowLeft :size="18" />
+          მთავარზე დაბრუნება
+        </button>
+        <div>
+          <small>პირადი კაბინეტი</small>
+          <h1>{{ currentUser?.firstName }} {{ currentUser?.lastName }}</h1>
+        </div>
+        <button @click="logout">გამოსვლა</button>
+      </div>
+      <div class="account-grid">
+        <section class="account-panel">
+          <div class="panel-head">
+            <div>
+              <h2>პირადი ინფორმაცია</h2>
+              <p>სახელი, ელფოსტა და მობილური</p>
+            </div>
+            <button @click="profileEditing=!profileEditing">
+              {{ profileEditing ? 'დახურვა' : 'რედაქტირება' }}
+            </button>
+          </div>
+          <div
+            v-if="!profileEditing"
+            class="account-info"
+          >
+            <span>
+              <small>სახელი</small>
+              <strong>{{ currentUser?.firstName }} {{ currentUser?.lastName }}</strong>
+            </span>
+            <span>
+              <small>მობილური</small>
+              <strong>{{ currentUser?.phone }}</strong>
+            </span>
+            <span>
+              <small>ელფოსტა</small>
+              <strong>{{ currentUser?.email }}</strong>
+              <em
+                class="email-verify-badge"
+                :class="{verified: currentUser?.isEmailVerified}"
+              >
+                {{ currentUser?.isEmailVerified ? 'დადასტურებულია' : 'დასადასტურებელია' }}
+              </em>
+              <button
+                v-if="!currentUser?.isEmailVerified"
+                type="button"
+                class="email-verify-resend"
+                @click="resendVerificationEmail"
+              >
+                ლინკის გაგზავნა
+              </button>
+            </span>
+            <span>
+              <small>მისამართი</small>
+              <strong>{{ currentUser?.city || 'ქალაქი არ არის მითითებული' }}</strong>
+              <em>{{ buildProfileAddress(currentUser) || 'მისამართი არ არის მითითებული' }}</em>
+              <em v-if="currentUser?.addressNote">{{ currentUser.addressNote }}</em>
+            </span>
+          </div>
+          <form
+            v-else
+            class="account-form"
+            @submit.prevent="saveProfile"
+          >
+            <label>
+              <span>სახელი</span>
+              <input v-model="profileForm.firstName" />
+            </label>
+            <label>
+              <span>გვარი</span>
+              <input v-model="profileForm.lastName" />
+            </label>
+            <label>
+              <span>მობილური</span>
+              <input v-model="profileForm.phone" />
+            </label>
+            <label>
+              <span>ელფოსტა</span>
+              <input
+                v-model="profileForm.email"
+                type="email"
+                :disabled="currentUser?.isEmailVerified"
+              />
+              <small v-if="currentUser?.isEmailVerified">
+                დადასტურებული ელფოსტა არ რედაქტირდება.
+              </small>
+            </label>
+            <label>
+              <span>ქალაქი / სოფელი</span>
+              <input
+                v-model="profileForm.city"
+                placeholder="მაგ: თბილისი"
+              />
+            </label>
+            <label>
+              <span>რეგიონი / უბანი</span>
+              <input
+                v-model="profileForm.region"
+                placeholder="მაგ: დიდუბე"
+              />
+            </label>
+            <label>
+              <span>ქუჩა</span>
+              <input
+                v-model="profileForm.street"
+                placeholder="ქუჩის დასახელება"
+              />
+            </label>
+            <label>
+              <span>კორპუსი / ბინა</span>
+              <input
+                v-model="profileForm.building"
+                placeholder="კორპუსი, სადარბაზო, ბინა"
+              />
+            </label>
+            <label class="full">
+              <span>დამატებითი მინიშნება</span>
+              <input
+                v-model="profileForm.addressNote"
+                placeholder="მაგ: შესასვლელი ეზოდან"
+              />
+            </label>
+            <button
+              type="button"
+              @click="profileEditing=false; syncProfileForm()"
+            >
+              გაუქმება
+            </button>
+            <button type="submit">შენახვა</button>
+          </form>
+        </section>
+        <section class="account-panel account-orders">
+          <div v-if="!selectedUserOrder">
+            <div class="panel-head">
+              <div>
+                <h2>ჩემი შეკვეთები</h2>
+                <p>{{ userOrdersLoading ? 'იტვირთება...' : `${userOrders.length} შეკვეთა` }}</p>
+              </div>
+              <button @click="loadUserOrders">განახლება</button>
+            </div>
+            <OrderTable
+              :orders="userOrders"
+              :labels="orderTableLabels"
+              show-date
+              :format-date="formatOrderDate"
+              :empty-text="!userOrdersLoading ? 'შეკვეთები ჯერ არ გაქვს.' : ''"
+              @open="openUserOrder"
+            />
+          </div>
+          <div
+            v-else
+            class="account-order-detail"
+          >
+            <div class="admin-order-detail-head">
+              <button
+                class="back-link"
+                @click="closeUserOrder"
+              >
+                <ArrowLeft :size="18" />
+                შეკვეთებში დაბრუნება
+              </button>
+              <div>
+                <small>{{ formatOrderDate(selectedUserOrder.createdAt) }}</small>
+                <h2>{{ selectedUserOrder.orderNumber }}</h2>
+              </div>
+              <em>{{ selectedUserOrder.status }}</em>
+            </div>
+            <div class="admin-order-detail-grid">
+              <article>
+                <small>გადახდა</small>
+                <strong>{{ selectedUserOrder.paymentLabel }}</strong>
+                <span>ჯამი: {{ Number(selectedUserOrder.total).toLocaleString() }} ₾</span>
+              </article>
+              <article>
+                <small>მიწოდება</small>
+                <strong>{{ deliveryMethodLabel(selectedUserOrder.delivery?.method) }}</strong>
+                <span>
+                  {{ selectedUserOrder.delivery?.method === 'pickup' ? selectedUserOrder.delivery?.pickupBranch : `${selectedUserOrder.delivery?.city}, ${selectedUserOrder.delivery?.address}` }}
+                </span>
+              </article>
+              <article>
+                <small>სტატუსი</small>
+                <strong>{{ selectedUserOrder.status }}</strong>
+                <span>{{ selectedUserOrder.orderNumber }}</span>
+              </article>
+            </div>
+            <div class="admin-order-items">
+              <h3>შეძენილი პროდუქტები</h3>
+              <div
+                v-for="item in selectedUserOrder.items"
+                :key="item.id"
+                class="admin-order-item"
+              >
+                <img
+                  :src="item.productImageUrl || productImageFallback"
+                  :alt="item.productName"
+                  @error="useFallbackImage"
+                />
+                <span>
+                  <strong>{{ item.productName }}</strong>
+                  <small>{{ item.productSku || item.productCategory || 'პროდუქტი' }}</small>
+                </span>
+                <b>{{ item.quantity }} × {{ Number(item.unitPrice).toLocaleString() }} ₾</b>
+                <strong>{{ Number(item.lineTotal).toLocaleString() }} ₾</strong>
+              </div>
+            </div>
+            <div class="admin-order-totals">
+              <span>
+                <small>პროდუქტები</small>
+                <strong>{{ Number(selectedUserOrder.subtotal).toLocaleString() }} ₾</strong>
+              </span>
+              <span>
+                <small>მიწოდება</small>
+                <strong>{{ Number(selectedUserOrder.deliveryPrice).toLocaleString() }} ₾</strong>
+              </span>
+              <span>
+                <small>სულ</small>
+                <strong>{{ Number(selectedUserOrder.total).toLocaleString() }} ₾</strong>
+              </span>
+            </div>
+          </div>
+        </section>
+      </div>
+    </main>
 
-    <main v-else-if="checkoutStep === 2" class="checkout-page wrap"><div class="checkout-page-head"><button class="back-link" @click="openCart"><ArrowLeft :size="18" /> კალათაში დაბრუნება</button><div class="checkout-steps"><span><b>1</b> კალათა</span><i></i><span class="active"><b>2</b> მონაცემები</span><i></i><span><b>3</b> გადახდა</span></div></div><div class="checkout-grid"><section class="checkout-form-card"><div class="form-heading"><b>01</b><div><h1>საკონტაქტო ინფორმაცია</h1><p>შეკვეთის დასადასტურებლად</p></div></div><div class="form-grid"><label><span>სახელი *</span><input v-model="checkoutForm.firstName"></label><label><span>გვარი *</span><input v-model="checkoutForm.lastName"></label><label><span>ტელეფონი *</span><input v-model="checkoutForm.phone"></label><label><span>ელფოსტა</span><input v-model="checkoutForm.email"></label></div><div class="form-heading second"><b>02</b><div><h1>მიწოდების მისამართი</h1><p>სად მოგაწოდოთ შეკვეთა?</p></div></div><div class="delivery-tabs"><button :class="{active:deliveryMethod==='courier'}" @click="deliveryMethod='courier'"><Truck :size="17" /> კურიერით</button><button :class="{active:deliveryMethod==='pickup'}" @click="deliveryMethod='pickup'"><MapPin :size="17" /> მაღაზიიდან გატანა</button></div><div v-if="deliveryMethod==='pickup'" class="branch-options"><label><input v-model="checkoutForm.pickupBranch" type="radio" name="branch" value="tbilisi"><span><strong>თბილისი</strong><small>წერეთლის გამზ. N147</small></span></label><label><input v-model="checkoutForm.pickupBranch" type="radio" name="branch" value="okami"><span><strong>ოკამი</strong><small>მე-40 კილომეტრი</small></span></label><label><input v-model="checkoutForm.pickupBranch" type="radio" name="branch" value="zestafoni"><span><strong>ზესტაფონი</strong><small>რუსთაველის ქ. N60</small></span></label></div><div class="form-grid"><label><span>ქალაქი / სოფელი *</span><input v-model="checkoutForm.city" placeholder="ქალაქი ან სოფელი"></label><label><span>მისამართი *</span><input v-model="checkoutForm.address"></label><label class="full"><span>შენიშვნა</span><textarea v-model="checkoutForm.note" placeholder="დამატებითი ინფორმაცია"></textarea></label></div><p v-if="orderError" class="admin-form-error">{{ orderError }}</p><button class="checkout-button wide" @click="nextToPayment">გადახდაზე გადასვლა <ArrowRight :size="19" /></button></section><aside class="mini-summary"><h2>შენი შეკვეთა</h2><div v-for="item in cartItems" class="mini-item"><img :src="item.image"><span><strong>{{item.name}}</strong><small>{{item.qty}} × {{item.price.toLocaleString()}} ₾</small></span></div><div class="summary-line"><span>მიწოდება</span><strong :class="{free: !deliveryPrice}">{{ deliveryPriceText }}</strong></div><div class="summary-total"><span>სულ</span><strong>{{orderTotal.toLocaleString()}} ₾</strong></div></aside></div></main>
+    <main
+      v-else-if="checkoutStep === 2"
+      class="checkout-page wrap"
+    >
+      <div class="checkout-page-head">
+        <button
+          class="back-link"
+          @click="openCart"
+        >
+          <ArrowLeft :size="18" />
+          კალათაში დაბრუნება
+        </button>
+        <div class="checkout-steps">
+          <span>
+            <b>1</b>
+            კალათა
+          </span>
+          <i></i>
+          <span class="active">
+            <b>2</b>
+            მონაცემები
+          </span>
+          <i></i>
+          <span>
+            <b>3</b>
+            გადახდა
+          </span>
+        </div>
+      </div>
+      <div class="checkout-grid">
+        <section class="checkout-form-card">
+          <div class="form-heading">
+            <b>01</b>
+            <div>
+              <h1>საკონტაქტო ინფორმაცია</h1>
+              <p>შეკვეთის დასადასტურებლად</p>
+            </div>
+          </div>
+          <div class="form-grid">
+            <label>
+              <span>სახელი *</span>
+              <input v-model="checkoutForm.firstName" />
+            </label>
+            <label>
+              <span>გვარი *</span>
+              <input v-model="checkoutForm.lastName" />
+            </label>
+            <label>
+              <span>ტელეფონი *</span>
+              <input v-model="checkoutForm.phone" />
+            </label>
+            <label>
+              <span>ელფოსტა</span>
+              <input v-model="checkoutForm.email" />
+            </label>
+          </div>
+          <div class="form-heading second">
+            <b>02</b>
+            <div>
+              <h1>მიწოდების მისამართი</h1>
+              <p>სად მოგაწოდოთ შეკვეთა?</p>
+            </div>
+          </div>
+          <div class="delivery-tabs">
+            <button
+              :class="{active:deliveryMethod==='courier'}"
+              @click="deliveryMethod='courier'"
+            >
+              <Truck :size="17" />
+              კურიერით
+            </button>
+            <button
+              :class="{active:deliveryMethod==='pickup'}"
+              @click="deliveryMethod='pickup'"
+            >
+              <MapPin :size="17" />
+              მაღაზიიდან გატანა
+            </button>
+          </div>
+          <div
+            v-if="deliveryMethod==='pickup'"
+            class="branch-options"
+          >
+            <label>
+              <input
+                v-model="checkoutForm.pickupBranch"
+                type="radio"
+                name="branch"
+                value="tbilisi"
+              />
+              <span>
+                <strong>თბილისი</strong>
+                <small>წერეთლის გამზ. N147</small>
+              </span>
+            </label>
+            <label>
+              <input
+                v-model="checkoutForm.pickupBranch"
+                type="radio"
+                name="branch"
+                value="okami"
+              />
+              <span>
+                <strong>ოკამი</strong>
+                <small>მე-40 კილომეტრი</small>
+              </span>
+            </label>
+            <label>
+              <input
+                v-model="checkoutForm.pickupBranch"
+                type="radio"
+                name="branch"
+                value="zestafoni"
+              />
+              <span>
+                <strong>ზესტაფონი</strong>
+                <small>რუსთაველის ქ. N60</small>
+              </span>
+            </label>
+          </div>
+          <div class="form-grid">
+            <label>
+              <span>ქალაქი / სოფელი *</span>
+              <input
+                v-model="checkoutForm.city"
+                placeholder="ქალაქი ან სოფელი"
+              />
+            </label>
+            <label>
+              <span>მისამართი *</span>
+              <input v-model="checkoutForm.address" />
+            </label>
+            <label class="full">
+              <span>შენიშვნა</span>
+              <textarea
+                v-model="checkoutForm.note"
+                placeholder="დამატებითი ინფორმაცია"
+              ></textarea>
+            </label>
+          </div>
+          <p
+            v-if="orderError"
+            class="admin-form-error"
+          >
+            {{ orderError }}
+          </p>
+          <button
+            class="checkout-button wide"
+            @click="nextToPayment"
+          >
+            გადახდაზე გადასვლა
+            <ArrowRight :size="19" />
+          </button>
+        </section>
+        <aside class="mini-summary">
+          <h2>შენი შეკვეთა</h2>
+          <div
+            v-for="item in cartItems"
+            class="mini-item"
+          >
+            <img :src="item.image" />
+            <span>
+              <strong>{{item.name}}</strong>
+              <small>{{item.qty}} × {{item.price.toLocaleString()}} ₾</small>
+            </span>
+          </div>
+          <div class="summary-line">
+            <span>მიწოდება</span>
+            <strong :class="{free: !deliveryPrice}">{{ deliveryPriceText }}</strong>
+          </div>
+          <div class="summary-total">
+            <span>სულ</span>
+            <strong>{{orderTotal.toLocaleString()}} ₾</strong>
+          </div>
+        </aside>
+      </div>
+    </main>
 
-    <main v-else-if="checkoutStep === 3" class="checkout-page wrap"><div v-if="!orderPlaced"><div class="checkout-page-head"><button class="back-link" @click="backToCheckoutDetails"><ArrowLeft :size="18" /> მონაცემებზე დაბრუნება</button><div class="checkout-steps"><span><b>1</b> კალათა</span><i></i><span><b>2</b> მონაცემები</span><i></i><span class="active"><b>3</b> გადახდა</span></div></div><div class="checkout-grid"><section class="checkout-form-card"><div class="form-heading"><b>03</b><div><h1>გადახდის მეთოდი</h1><p>აირჩიე სასურველი ბანკი</p></div></div><div class="bog-purchase-actions"><button v-for="method in [{ id: 'bog-installment', name: 'BOG განვადება', action: 'განვადებით შეძენა', logo: 'bog.png' }, { id: 'bog-parts', name: 'BOG ნაწილ-ნაწილ', action: 'ნაწილ-ნაწილ შეძენა', logo: 'bog.png' }, { id: 'tbc', name: 'TBC განვადება', action: 'განვადებით შეძენა', logo: 'tbc.png' }, { id: 'liberty', name: 'Liberty', action: 'გადახდა', logo: 'liberty.png' }]" :key="method.id" class="bog-payment-option" type="button" :disabled="orderSaving" @click="placeOrder(method.id)"><img :src="publicAssetUrl('bank-logos/' + method.logo)" :alt="method.name"><span><strong>{{ method.name }}</strong><small>{{ orderSaving && paymentMethod === method.id ? 'იტვირთება...' : method.action }}</small></span><ChevronRight :size="20" /></button></div><div class="demo-notice"><ShieldCheck /><p>პირობები აირჩიეთ საქართველოს ბანკის კალკულატორში. განაცხადი გადახდილად მხოლოდ ბანკის დადასტურების შემდეგ ჩაითვლება.</p></div><p v-if="orderError" class="admin-form-error" role="alert">{{ orderError }}</p></section><aside class="mini-summary"><h2>მიწოდება</h2><p>{{ checkoutForm.firstName }} {{ checkoutForm.lastName }}<br>{{ checkoutForm.phone }}<br>{{ deliveryMethod === 'pickup' ? 'გატანა ფილიალიდან' : `${checkoutForm.city}, ${checkoutForm.address}` }}</p><div class="summary-line"><span>პროდუქტები</span><strong>{{ cartSubtotal.toLocaleString() }} ₾</strong></div><div class="summary-line"><span>მიწოდება</span><strong :class="{free: !deliveryPrice}">{{ deliveryPriceText }}</strong></div><div class="summary-total"><span>სულ</span><strong>{{orderTotal.toLocaleString()}} ₾</strong></div></aside></div></div><div v-else class="success-card"><span><Check /></span><small>შეკვეთა მიღებულია</small><h1>მადლობა შენაძენისთვის!</h1><p>შეკვეთის ნომერია <strong>#{{ placedOrder?.orderNumber || 'AT' }}</strong></p><button class="primary-btn" @click="goHome">მთავარ გვერდზე დაბრუნება</button></div></main>
+    <main
+      v-else-if="checkoutStep === 3"
+      class="checkout-page wrap"
+    >
+      <div v-if="!orderPlaced">
+        <div class="checkout-page-head">
+          <button
+            class="back-link"
+            @click="backToCheckoutDetails"
+          >
+            <ArrowLeft :size="18" />
+            მონაცემებზე დაბრუნება
+          </button>
+          <div class="checkout-steps">
+            <span>
+              <b>1</b>
+              კალათა
+            </span>
+            <i></i>
+            <span>
+              <b>2</b>
+              მონაცემები
+            </span>
+            <i></i>
+            <span class="active">
+              <b>3</b>
+              გადახდა
+            </span>
+          </div>
+        </div>
+        <div class="checkout-grid">
+          <section class="checkout-form-card">
+            <div class="form-heading">
+              <b>03</b>
+              <div>
+                <h1>გადახდის მეთოდი</h1>
+                <p>აირჩიე სასურველი ბანკი</p>
+              </div>
+            </div>
+            <div class="bog-purchase-actions">
+              <button
+                v-for="method in [{ id: 'bog-installment', name: 'BOG განვადება', action: 'განვადებით შეძენა', logo: 'bog.png' }, { id: 'bog-parts', name: 'BOG ნაწილ-ნაწილ', action: 'ნაწილ-ნაწილ შეძენა', logo: 'bog.png' }, { id: 'tbc', name: 'TBC განვადება', action: 'განვადებით შეძენა', logo: 'tbc.png' }, { id: 'liberty', name: 'Liberty', action: 'გადახდა', logo: 'liberty.png' }]"
+                :key="method.id"
+                class="bog-payment-option"
+                type="button"
+                :disabled="orderSaving"
+                @click="placeOrder(method.id)"
+              >
+                <img
+                  :src="publicAssetUrl('bank-logos/' + method.logo)"
+                  :alt="method.name"
+                />
+                <span>
+                  <strong>{{ method.name }}</strong>
+                  <small>
+                    {{ orderSaving && paymentMethod === method.id ? 'იტვირთება...' : method.action }}
+                  </small>
+                </span>
+                <ChevronRight :size="20" />
+              </button>
+            </div>
+            <div class="demo-notice">
+              <ShieldCheck />
+              <p>
+                პირობები აირჩიეთ საქართველოს ბანკის კალკულატორში. განაცხადი გადახდილად მხოლოდ ბანკის
+                დადასტურების შემდეგ ჩაითვლება.
+              </p>
+            </div>
+            <p
+              v-if="orderError"
+              class="admin-form-error"
+              role="alert"
+            >
+              {{ orderError }}
+            </p>
+          </section>
+          <aside class="mini-summary">
+            <h2>მიწოდება</h2>
+            <p>
+              {{ checkoutForm.firstName }} {{ checkoutForm.lastName }}
+              <br />
+              {{ checkoutForm.phone }}
+              <br />
+              {{ deliveryMethod === 'pickup' ? 'გატანა ფილიალიდან' : `${checkoutForm.city}, ${checkoutForm.address}` }}
+            </p>
+            <div class="summary-line">
+              <span>პროდუქტები</span>
+              <strong>{{ cartSubtotal.toLocaleString() }} ₾</strong>
+            </div>
+            <div class="summary-line">
+              <span>მიწოდება</span>
+              <strong :class="{free: !deliveryPrice}">{{ deliveryPriceText }}</strong>
+            </div>
+            <div class="summary-total">
+              <span>სულ</span>
+              <strong>{{orderTotal.toLocaleString()}} ₾</strong>
+            </div>
+          </aside>
+        </div>
+      </div>
+      <div
+        v-else
+        class="success-card"
+      >
+        <span><Check /></span>
+        <small>შეკვეთა მიღებულია</small>
+        <h1>მადლობა შენაძენისთვის!</h1>
+        <p>
+          შეკვეთის ნომერია
+          <strong>#{{ placedOrder?.orderNumber || 'AT' }}</strong>
+        </p>
+        <button
+          class="primary-btn"
+          @click="goHome"
+        >
+          მთავარ გვერდზე დაბრუნება
+        </button>
+      </div>
+    </main>
 
-    <main v-else class="admin-shell">
-      <aside class="admin-sidebar"><a class="logo image-logo admin-image-logo" href="#" @click.prevent="goHome"><img src="/agrotrade_logo.png" alt="Agro Trade Admin"></a><nav><button v-for="item in adminNavItems" :key="item.id" :class="{active:adminTab===item.id}" @click="selectAdminTab(item.id)"><span>{{ item.label }}</span><b v-if="item.count">{{ item.count }}</b></button></nav><button class="admin-exit" @click="goHome"><ArrowLeft :size="17" /> მთავარზე დაბრუნება</button></aside>
-      <section class="admin-content"><header class="admin-header"><div><h1>{{ adminTabTitle }}</h1></div><div class="admin-account-actions"><button><CircleUserRound /> {{ currentUser?.firstName || 'Admin' }} • {{ currentUser?.role || 'admin' }}</button><button class="admin-logout-button" @click="logout">გამოსვლა</button></div></header>
+    <main
+      v-else
+      class="admin-shell"
+    >
+      <aside class="admin-sidebar">
+        <a
+          class="logo image-logo admin-image-logo"
+          href="#"
+          @click.prevent="goHome"
+        >
+          <img
+            src="/agrotrade_logo.png"
+            alt="Agro Trade Admin"
+          />
+        </a>
+        <nav>
+          <button
+            v-for="item in adminNavItems"
+            :key="item.id"
+            :class="{active:adminTab===item.id}"
+            @click="selectAdminTab(item.id)"
+          >
+            <span>{{ item.label }}</span>
+            <b v-if="item.count">{{ item.count }}</b>
+          </button>
+        </nav>
+        <button
+          class="admin-exit"
+          @click="goHome"
+        >
+          <ArrowLeft :size="17" />
+          მთავარზე დაბრუნება
+        </button>
+      </aside>
+      <section class="admin-content">
+        <header class="admin-header">
+          <div>
+            <h1>{{ adminTabTitle }}</h1>
+          </div>
+          <div class="admin-account-actions">
+            <button>
+              <CircleUserRound />
+              {{ currentUser?.firstName || 'Admin' }} • {{ currentUser?.role || 'admin' }}
+            </button>
+            <button
+              class="admin-logout-button"
+              @click="logout"
+            >
+              გამოსვლა
+            </button>
+          </div>
+        </header>
         <template v-if="adminTab==='overview'">
-          <div class="stat-grid"><article v-for="stat in adminStats" :key="stat.label"><span>{{ stat.label }}</span><strong>{{ stat.value }}</strong><small>{{ stat.note }}</small></article></div>
-          <div class="admin-grid"><section class="admin-panel"><div class="panel-head"><div><h2>ბოლო შეკვეთები</h2><p>{{ ordersLoading ? 'იტვირთება...' : 'დღევანდელი აქტივობა' }}</p></div><button @click="adminTab='orders'; loadOrders()">ყველას ნახვა</button></div><div class="order-table"><div class="table-head"><span>შეკვეთა</span><span>მომხმარებელი</span><span>თანხა</span><span>გადახდა</span><span>ბანკის სტატუსი</span><span>სტატუსი</span></div><div v-for="order in adminOrders.slice(0,8)" :key="order.id || order.orderNumber" class="table-row"><strong>{{order.orderNumber}}</strong><span>{{order.customerName}}</span><strong>{{Number(order.total).toLocaleString()}} ₾</strong><span>{{order.paymentLabel}}</span><StatusBadge tone="payment" :label="order.paymentStatusLabel" /><StatusBadge :label="order.status" /></div></div><p v-if="!ordersLoading && !adminOrders.length" class="admin-empty-text">შეკვეთები ჯერ არ არის.</p></section><aside class="admin-panel low-stock"><div class="panel-head"><div><h2>მარაგი იწურება</h2><p>2 ცალზე ნაკლები ან ტოლი</p></div><button @click="adminTab='stock'; stockFilter='all'; stockSearch=''; stockVisibleCount=24">ყველა</button></div><div v-for="item in lowStockPreview" :key="item.id" class="low-stock-row" @click="openStockProduct(item)"><img :src="item.image" :alt="item.name" @error="useFallbackImage"><span><strong>{{item.name}}</strong><small>{{ Number(item.stock || 0) <= 0 ? 'არ არის მარაგში' : `დარჩა ${item.stock} ცალი` }}</small></span><button @click.stop="editProduct(item)">+</button></div><p v-if="!lowStockPreview.length" class="admin-empty-text">მარაგი ამ ზღვარზე არ იწურება.</p></aside></div>
+          <div class="stat-grid">
+            <article
+              v-for="stat in adminStats"
+              :key="stat.label"
+            >
+              <span>{{ stat.label }}</span>
+              <strong>{{ stat.value }}</strong>
+              <small>{{ stat.note }}</small>
+            </article>
+          </div>
+          <div class="admin-grid">
+            <section class="admin-panel">
+              <div class="panel-head">
+                <div>
+                  <h2>ბოლო შეკვეთები</h2>
+                  <p>{{ ordersLoading ? 'იტვირთება...' : 'დღევანდელი აქტივობა' }}</p>
+                </div>
+                <button @click="adminTab='orders'; loadOrders()">ყველას ნახვა</button>
+              </div>
+              <div class="order-table">
+                <div class="table-head">
+                  <span>შეკვეთა</span>
+                  <span>მომხმარებელი</span>
+                  <span>თანხა</span>
+                  <span>გადახდა</span>
+                  <span>ბანკის სტატუსი</span>
+                  <span>სტატუსი</span>
+                </div>
+                <div
+                  v-for="order in adminOrders.slice(0,8)"
+                  :key="order.id || order.orderNumber"
+                  class="table-row"
+                >
+                  <strong>{{order.orderNumber}}</strong>
+                  <span>{{order.customerName}}</span>
+                  <strong>{{Number(order.total).toLocaleString()}} ₾</strong>
+                  <span>{{order.paymentLabel}}</span>
+                  <StatusBadge
+                    tone="payment"
+                    :label="order.paymentStatusLabel"
+                  />
+                  <StatusBadge :label="order.status" />
+                </div>
+              </div>
+              <p
+                v-if="!ordersLoading && !adminOrders.length"
+                class="admin-empty-text"
+              >
+                შეკვეთები ჯერ არ არის.
+              </p>
+            </section>
+            <aside class="admin-panel low-stock">
+              <div class="panel-head">
+                <div>
+                  <h2>მარაგი იწურება</h2>
+                  <p>2 ცალზე ნაკლები ან ტოლი</p>
+                </div>
+                <button
+                  @click="adminTab='stock'; stockFilter='all'; stockSearch=''; stockVisibleCount=24"
+                >
+                  ყველა
+                </button>
+              </div>
+              <div
+                v-for="item in lowStockPreview"
+                :key="item.id"
+                class="low-stock-row"
+                @click="openStockProduct(item)"
+              >
+                <img
+                  :src="item.image"
+                  :alt="item.name"
+                  @error="useFallbackImage"
+                />
+                <span>
+                  <strong>{{item.name}}</strong>
+                  <small>
+                    {{ Number(item.stock || 0) <= 0 ? 'არ არის მარაგში' : `დარჩა ${item.stock} ცალი` }}
+                  </small>
+                </span>
+                <button @click.stop="editProduct(item)">+</button>
+              </div>
+              <p
+                v-if="!lowStockPreview.length"
+                class="admin-empty-text"
+              >
+                მარაგი ამ ზღვარზე არ იწურება.
+              </p>
+            </aside>
+          </div>
         </template>
-        <section v-else-if="adminTab==='products'" class="admin-panel admin-products-panel"><div class="panel-head"><div><h2>პროდუქტების მართვა</h2><p>{{ productsLoading ? 'იტვირთება ლოკალური ბაზიდან...' : productsError || 'დამატება, ფასი, ფოტო და მარაგი' }}</p></div><button @click="loadProducts">განახლება</button></div><button class="admin-add-product" @click="openAddProduct"><Plus :size="20" /> ახალი პროდუქტი</button><div class="admin-product-cards"><article v-for="item in products" :key="item.id"><div class="admin-product-image"><img :src="item.image" :alt="item.name" @error="useFallbackImage"></div><div class="admin-product-card-body"><small>{{ item.category }}<template v-if="item.source"> • {{ item.source }}</template><template v-if="item.isHidden"> • დამალულია</template></small><strong>{{ item.name }}</strong><div class="admin-product-meta"><span>მარაგი: {{ item.stock }} ცალი</span><b>{{ item.price.toLocaleString() }} ₾</b></div></div><div class="admin-product-actions"><button class="admin-edit-button" @click="editProduct(item)"><Pencil :size="14" /></button><button class="admin-delete-button" :class="{restore:item.isHidden}" :disabled="productDeleting" @click="toggleProductVisibility(item)">{{ item.isHidden ? 'გამოჩენა' : 'დამალვა' }}</button></div></article></div></section>
-        <section v-else-if="adminTab==='orders'" class="admin-panel"><div v-if="!selectedAdminOrder"><div class="panel-head"><div><h2>შეკვეთები</h2><p>{{ ordersLoading ? 'იტვირთება...' : orderError || `${reportOrders.length} შეკვეთა არჩეულ პერიოდში` }}</p></div><button @click="loadOrders">განახლება</button></div><div class="order-report-bar"><div class="order-report-controls"><div class="report-segments"><button v-for="option in reportPeriodOptions" :key="option.value" :class="{active: orderReportPeriod === option.value}" @click="orderReportPeriod = option.value">{{ option.label }}</button></div><div class="report-dates"><label><span>დან</span><input v-model="orderReportPickerFrom" type="date"></label><label><span>მდე</span><input v-model="orderReportPickerTo" type="date"></label></div></div><div class="order-report-grid"><article v-for="item in orderReportStats" :key="item.label"><span>{{ item.label }}</span><strong>{{ item.value }}</strong><small>{{ item.note }}</small></article></div></div><OrderTable :orders="paginatedReportOrders" :labels="orderTableLabels" show-date :format-date="formatOrderDate" :empty-text="!ordersLoading ? 'არჩეულ პერიოდში შეკვეთები არ არის.' : ''" @open="openAdminOrder" /><div v-if="reportOrders.length > adminPageSize" class="admin-pagination"><span>{{ (ordersPage - 1) * adminPageSize + 1 }}-{{ Math.min(ordersPage * adminPageSize, reportOrders.length) }} / {{ reportOrders.length }}</span><div><button :disabled="ordersPage===1" @click="setAdminPage('orders', ordersPage - 1)">წინა</button><button :disabled="ordersPage===ordersPageCount" @click="setAdminPage('orders', ordersPage + 1)">შემდეგი</button></div></div></div><div v-else class="admin-order-detail"><div class="admin-order-detail-head"><button class="back-link" @click="closeAdminOrder"><ArrowLeft :size="18" /> შეკვეთებში დაბრუნება</button><div><small>{{ formatOrderDate(selectedAdminOrder.createdAt) }}</small><h2>{{ selectedAdminOrder.orderNumber }}</h2></div><label><span>სტატუსი</span><select :value="selectedAdminOrder.statusValue" :disabled="orderStatusSaving" @change="updateAdminOrderStatus($event.target.value)"><option v-for="option in orderStatusOptions" :key="option.value" :value="option.value">{{ option.label }}</option></select></label></div><p v-if="orderError" class="admin-form-error">{{ orderError }}</p><div class="admin-order-detail-grid"><article><small>მომხმარებელი</small><strong>{{ selectedAdminOrder.customerName || 'სახელი არ არის' }}</strong><span>{{ selectedAdminOrder.customer?.phone }}</span><span>{{ selectedAdminOrder.customer?.email || 'ელფოსტა არ არის' }}</span></article><article><small>მიწოდება</small><strong>{{ deliveryMethodLabel(selectedAdminOrder.delivery?.method) }}</strong><span>{{ selectedAdminOrder.delivery?.method === 'pickup' ? selectedAdminOrder.delivery?.pickupBranch : `${selectedAdminOrder.delivery?.city}, ${selectedAdminOrder.delivery?.address}` }}</span><span>{{ selectedAdminOrder.delivery?.note || 'შენიშვნა არ არის' }}</span></article><article><small>გადახდის მეთოდი</small><strong>{{ selectedAdminOrder.paymentLabel }}</strong><span>ბანკის სტატუსი: {{ selectedAdminOrder.paymentStatusLabel }}</span></article></div><form v-if="selectedAdminOrder.paymentMethod === 'liberty'" class="admin-refund-form" @submit.prevent="openRefundConfirmation"><div><small>თანხის დაბრუნება</small><strong>Refund</strong><span>Liberty გადახდაზე შეგიძლია სრული ან ნაწილობრივი დაბრუნება.</span></div><label><span>თანხა ₾</span><input v-model="refundForm.amount" type="number" min="0.01" step="0.01"></label><label><span>მიზეზი</span><input v-model="refundForm.reason" placeholder="მაგ: მომხმარებელმა გააუქმა"></label><button type="submit" :disabled="refundSaving">{{ refundSaving ? 'ბრუნდება...' : 'თანხის დაბრუნება' }}</button></form><div class="admin-order-items"><h3>პროდუქტები</h3><div v-for="item in selectedAdminOrder.items" :key="item.id" class="admin-order-item"><img :src="item.productImageUrl || 'https://agro-trade.ge/wp-content/uploads/2022/01/lawnmower.png'" :alt="item.productName"><span><strong>{{ item.productName }}</strong><small>{{ item.productSku || item.productCategory || 'პროდუქტი' }}</small></span><b>{{ item.quantity }} × {{ Number(item.unitPrice).toLocaleString() }} ₾</b><strong>{{ Number(item.lineTotal).toLocaleString() }} ₾</strong></div></div><div class="admin-order-totals"><span><small>პროდუქტები</small><strong>{{ Number(selectedAdminOrder.subtotal).toLocaleString() }} ₾</strong></span><span><small>მიწოდება</small><strong>{{ Number(selectedAdminOrder.deliveryPrice).toLocaleString() }} ₾</strong></span><span><small>სულ</small><strong>{{ Number(selectedAdminOrder.total).toLocaleString() }} ₾</strong></span></div></div></section>
-        <section v-else-if="adminTab==='users'" class="admin-panel"><div class="panel-head"><div><h2>მომხმარებლები</h2><p>{{ usersLoading ? 'იტვირთება...' : userError || `${apiUsers.length} დარეგისტრირებული მომხმარებელი` }}</p></div><div class="panel-actions"><button @click="loadUsers">განახლება</button><button v-if="currentUser?.role === 'admin'" @click="openUserForm">+ მომხმარებელი</button></div></div><form v-if="showUserForm" class="admin-user-form" @submit.prevent="createAdminUser"><label><span>სახელი</span><input v-model="userForm.firstName" required></label><label><span>გვარი</span><input v-model="userForm.lastName" required></label><label><span>მობილური</span><input v-model="userForm.phone" required></label><label><span>ელფოსტა</span><input v-model="userForm.email" type="email" required></label><label><span>პაროლი</span><input v-model="userForm.password" type="password" required minlength="6"></label><label><span>როლი</span><select v-model="userForm.role"><option value="user">user</option><option value="manager">manager</option><option value="admin">admin</option></select></label><div><button type="button" @click="closeUserForm">გაუქმება</button><button type="submit" :disabled="userSaving">{{ userSaving ? 'ემატება...' : 'დამატება' }}</button></div></form><p v-if="userError" class="admin-form-error">{{ userError }}</p><div class="admin-user-cards"><article v-for="user in paginatedUsers" :key="user.id" :class="[`role-${user.role}`, {blocked:user.isBlocked}]"><div><strong>{{ user.firstName }} {{ user.lastName }}</strong><small :class="`user-role user-role-${user.role}`">{{ user.isBlocked ? 'blocked' : user.role }}</small></div><span>{{ user.email }}</span><span>{{ user.phone }}</span><label v-if="currentUser?.role === 'admin'" class="admin-user-role-select"><span>როლი</span><select :value="user.role" :disabled="userRoleSaving === user.id || user.isBlocked" @change="updateUserRole(user, $event.target.value)"><option value="user">user</option><option value="manager">manager</option><option value="admin">admin</option></select></label><div v-if="currentUser?.role === 'admin'" class="admin-user-card-actions"><button type="button" :disabled="userActionSaving === user.id || currentUser?.id === user.id" @click="updateUserBlock(user)">{{ user.isBlocked ? 'გახსნა' : 'დაბლოკვა' }}</button><button type="button" :disabled="userActionSaving === user.id || currentUser?.id === user.id" @click="deleteUser(user)">წაშლა</button></div></article></div><div v-if="apiUsers.length > adminPageSize" class="admin-pagination"><span>{{ (usersPage - 1) * adminPageSize + 1 }}-{{ Math.min(usersPage * adminPageSize, apiUsers.length) }} / {{ apiUsers.length }}</span><div><button :disabled="usersPage===1" @click="setAdminPage('users', usersPage - 1)">წინა</button><button :disabled="usersPage===usersPageCount" @click="setAdminPage('users', usersPage + 1)">შემდეგი</button></div></div><p v-if="!usersLoading && !apiUsers.length" class="admin-empty-text">მომხმარებლები ჯერ არ არიან დარეგისტრირებული.</p></section>
-        <section v-else-if="adminTab==='logs'" class="admin-panel"><div class="panel-head"><div><h2>მნიშვნელოვანი ლოგები</h2><p>{{ activityLogsLoading ? 'იტვირთება...' : activityLogsError || `${activityLogs.length} ბოლო მოვლენა` }}</p></div><button @click="loadActivityLogs">განახლება</button></div><div class="admin-log-list"><article v-for="log in paginatedLogs" :key="log.id" :class="`severity-${log.severity}`"><div class="admin-log-main"><span>{{ formatOrderDate(log.createdAt) }}</span><strong>{{ log.message }}</strong><small>{{ log.orderNumber || 'შეკვეთის გარეშე' }}<template v-if="log.provider"> • {{ log.provider }}</template><template v-if="log.status"> • {{ log.status }}</template></small></div><em>{{ log.severity }}</em><p v-if="log.details">{{ log.details }}</p></article></div><div v-if="activityLogs.length > adminPageSize" class="admin-pagination"><span>{{ (logsPage - 1) * adminPageSize + 1 }}-{{ Math.min(logsPage * adminPageSize, activityLogs.length) }} / {{ activityLogs.length }}</span><div><button :disabled="logsPage===1" @click="setAdminPage('logs', logsPage - 1)">წინა</button><button :disabled="logsPage===logsPageCount" @click="setAdminPage('logs', logsPage + 1)">შემდეგი</button></div></div><p v-if="!activityLogsLoading && !activityLogs.length" class="admin-empty-text">მნიშვნელოვანი ლოგი ჯერ არ არის.</p></section>
-        <section v-else-if="adminTab==='categories'" class="admin-panel"><div class="panel-head"><div><h2>კატეგორიები</h2><p>{{ categoriesError || '2-3 დონიანი კატეგორიების მართვა' }}</p></div></div><form class="admin-category-form" @submit.prevent="saveCategory"><label><span>სახელი</span><input ref="categoryNameInput" v-model="categoryForm.name" required placeholder="მაგ: კუთხსახეხები"></label><label><span>მშობელი კატეგორია</span><select v-model="categoryForm.parentId"><option value="">მთავარი კატეგორია</option><option v-for="cat in flatCategories.filter(item => item.id !== categoryForm.id)" :key="cat.id" :value="cat.id">{{ '— '.repeat(cat.level) }}{{ cat.name }}</option></select></label><label><span>რიგითობა</span><input v-model="categoryForm.sortOrder" type="number" min="0"></label><label class="admin-category-photo-picker"><span>კატეგორიის ფოტო</span><input type="file" accept="image/*" @change="setCategoryImage"><b>ფოტოს არჩევა</b><small v-if="categoryForm.imageFile">{{ categoryForm.imageFile.name }}</small><small v-else-if="categoryForm.imageUrl">ფოტო დამატებულია</small><small v-else>აირჩიე ფოტო კატეგორიის ბარათისთვის</small></label><div v-if="categoryForm.imageUrl" class="admin-category-image-preview"><img :src="categoryForm.imageUrl" alt="კატეგორიის ფოტო"><button type="button" @click="categoryForm.imageUrl=''; categoryForm.imageFile=null">წაშლა</button></div><div class="admin-category-form-actions"><button type="button" @click="resetCategoryForm">გაუქმება</button><button type="submit" :disabled="categorySaving">{{ categoryForm.id ? 'შენახვა' : 'დამატება' }}</button></div></form><div class="admin-category-list"><article v-for="cat in flatCategories" :key="cat.id" :style="{ '--level': cat.level }"><span><strong>{{ cat.name }}</strong><small>{{ cat.parentId ? 'ქვეკატეგორია' : 'მთავარი კატეგორია' }} • {{ cat.productCount }} პროდუქტი</small></span><div class="admin-category-actions"><button @click="editCategory(cat)">რედაქტირება</button><button @click="deleteCategory(cat)">წაშლა</button></div></article><p v-if="!flatCategories.length">კატეგორიები ჯერ არ არის დამატებული.</p></div></section>
-        <section v-else-if="adminTab==='brands'" class="admin-panel"><div class="panel-head"><div><h2>ბრენდები</h2><p>{{ brandsError || 'ბრენდების მართვა და carousel-ში გამოჩენა' }}</p></div></div><form class="admin-category-form" @submit.prevent="saveBrand"><label><span>სახელი</span><input v-model="brandForm.name" required placeholder="მაგ: STIHL"></label><label><span>რიგითობა</span><input v-model="brandForm.sortOrder" type="number" min="0"></label><div class="admin-category-form-actions"><button type="button" @click="resetBrandForm">გაუქმება</button><button type="submit" :disabled="brandSaving">{{ brandForm.id ? 'შენახვა' : 'დამატება' }}</button></div></form><div class="admin-category-list"><article v-for="brand in apiBrands" :key="brand.id"><span><strong>{{ brand.name }}</strong><small>{{ brand.productCount }} პროდუქტი</small></span><div class="admin-category-actions"><button @click="editBrand(brand)">რედაქტირება</button><button @click="deleteBrand(brand)">წაშლა</button></div></article><p v-if="!apiBrands.length">ბრენდები ჯერ არ არის დამატებული.</p></div></section>
-        <section v-else-if="adminTab==='discounts'" class="admin-panel"><div class="panel-head"><div><h2>ფასდაკლებები</h2><p>აირჩიე ბაზაში დამატებული პროდუქტი და მიუთითე ფასდაკლებული ფასი</p></div><button @click="openDiscountForm()">+ აქცია</button></div><form v-if="showDiscountForm" class="admin-discount-form" @submit.prevent="saveDiscount"><label class="admin-discount-product-picker" @focusout="setTimeout(()=>discountProductPickerOpen=false,120)"><span>პროდუქტი</span><input v-model="discountProductSearch" type="search" placeholder="მოძებნე პროდუქტი..." @focus="discountProductPickerOpen=true" @input="discountProductPickerOpen=true"><input v-model="discountForm.productId" type="hidden"><div v-if="discountProductPickerOpen" class="admin-discount-product-menu"><button v-for="item in discountProductOptions" :key="item.backendId" type="button" :class="{active:String(item.backendId)===String(discountForm.productId)}" @mousedown.prevent="selectDiscountProduct(item)"><img :src="item.image" :alt="item.name" @error="useFallbackImage"><span><strong>{{ item.name }}</strong><small>{{ item.category }} • {{ item.price.toLocaleString() }} ₾</small></span></button><p v-if="!discountProductOptions.length">პროდუქტი ვერ მოიძებნა.</p></div></label><label><span>ძველი ფასი ₾</span><input v-model="discountForm.regularPrice" type="number" min="0.01" step="0.01"></label><label><span>ფასდაკლებული ფასი ₾</span><input v-model="discountForm.salePrice" type="number" min="0.01" step="0.01"></label><label><span>პროცენტი</span><input v-model="discountForm.percent" type="number" min="1" max="99" step="1" @input="applyDiscountPercent"></label><div class="admin-discount-actions"><button type="button" @click="closeDiscountForm">გაუქმება</button><button type="submit" :disabled="discountSaving">{{ discountSaving ? 'ინახება...' : 'ფასდაკლებაში დამატება' }}</button></div></form><p v-if="productsError" class="admin-form-error">{{ productsError }}</p><div class="admin-discount-list"><article v-for="item in discountProducts" :key="item.id"><img :src="item.image" :alt="item.name" @error="useFallbackImage"><span><strong>{{ item.name }}</strong><small>{{ item.oldPrice.toLocaleString() }} ₾ → {{ item.price.toLocaleString() }} ₾</small></span><b>-{{ Math.round((item.oldPrice - item.price) / item.oldPrice * 100) }}%</b><button @click="openDiscountForm(item)">შეცვლა</button><button @click="removeDiscount(item)">მოხსნა</button></article><p v-if="!discountProducts.length">ფასდაკლებული პროდუქტი ჯერ არ არის.</p></div></section>
-        <section v-else-if="adminTab==='stock'" class="admin-panel"><div class="panel-head"><div><h2>მარაგები</h2><p>{{ stockProducts.length }} პროდუქტი • ჯერ ამოწურული, მერე იწურება</p></div><button @click="loadProducts">განახლება</button></div><div class="admin-stock-toolbar"><label><Search :size="15" /><input v-model="stockSearch" placeholder="პროდუქტის, SKU-ს ან ბრენდის ძებნა" @input="stockVisibleCount=24"></label><div><button :class="{active:stockFilter==='all'}" @click="stockFilter='all'; stockVisibleCount=24">ყველა</button><button :class="{active:stockFilter==='low'}" @click="stockFilter='low'; stockVisibleCount=24">იწურება</button><button :class="{active:stockFilter==='out'}" @click="stockFilter='out'; stockVisibleCount=24">არ არის</button></div></div><div class="admin-stock-grid"><article v-for="item in displayedStockProducts" :key="item.id" :class="{empty:Number(item.stock || 0)<=0}"><img :src="item.image" :alt="item.name" @error="useFallbackImage"><strong>{{ item.name }}</strong><small>{{ item.category }}<template v-if="item.brand"> • {{ item.brand }}</template></small><div class="stock-total"><span>საერთო მარაგი</span><b>{{ item.stock }} ცალი</b></div><div class="admin-stock-actions"><em>{{ Number(item.stock || 0) <= 0 ? 'არ არის მარაგში' : Number(item.stock || 0) <= 2 ? 'მარაგი იწურება' : 'მარაგშია' }}</em><button @click="editProduct(item)">შევსება</button></div></article></div><div v-if="stockVisibleCount < stockProducts.length" class="load-more admin-stock-more"><p>ნაჩვენებია {{ displayedStockProducts.length }} / {{ stockProducts.length }}</p><button @click="stockVisibleCount += 24">მეტის ჩვენება <Plus :size="17" /></button></div><p v-if="!stockProducts.length" class="admin-empty-text">პროდუქტი ვერ მოიძებნა.</p></section>
-        <section v-else class="admin-panel"><div class="panel-head"><div><h2>პარამეტრები</h2><p>მაღაზიის ძირითადი მონაცემები</p></div><button>შენახვა</button></div><div class="admin-settings"><label><span>ტელეფონი</span><input value="+995 598 850 503"></label><label><span>მიწოდების ტექსტი</span><input value="უფასო მიწოდება თბილისში 300₾-დან"></label><label><span>სამუშაო საათები</span><input value="ორშ–შაბ: 09:00–18:00"></label></div></section>
+        <section
+          v-else-if="adminTab==='products'"
+          class="admin-panel admin-products-panel"
+        >
+          <div class="panel-head">
+            <div>
+              <h2>პროდუქტების მართვა</h2>
+              <p>
+                {{ productsLoading ? 'იტვირთება ლოკალური ბაზიდან...' : productsError || 'დამატება, ფასი, ფოტო და მარაგი' }}
+              </p>
+            </div>
+            <button @click="loadProducts">განახლება</button>
+          </div>
+          <button
+            class="admin-add-product"
+            @click="openAddProduct"
+          >
+            <Plus :size="20" />
+            ახალი პროდუქტი
+          </button>
+          <div class="admin-product-cards">
+            <article
+              v-for="item in products"
+              :key="item.id"
+            >
+              <div class="admin-product-image">
+                <img
+                  :src="item.image"
+                  :alt="item.name"
+                  @error="useFallbackImage"
+                />
+              </div>
+              <div class="admin-product-card-body">
+                <small>
+                  {{ item.category }}
+                  <template v-if="item.source">• {{ item.source }}</template>
+                  <template v-if="item.isHidden">• დამალულია</template>
+                </small>
+                <strong>{{ item.name }}</strong>
+                <div class="admin-product-meta">
+                  <span>მარაგი: {{ item.stock }} ცალი</span>
+                  <b>{{ item.price.toLocaleString() }} ₾</b>
+                </div>
+              </div>
+              <div class="admin-product-actions">
+                <button
+                  class="admin-edit-button"
+                  @click="editProduct(item)"
+                >
+                  <Pencil :size="14" />
+                </button>
+                <button
+                  class="admin-delete-button"
+                  :class="{restore:item.isHidden}"
+                  :disabled="productDeleting"
+                  @click="toggleProductVisibility(item)"
+                >
+                  {{ item.isHidden ? 'გამოჩენა' : 'დამალვა' }}
+                </button>
+              </div>
+            </article>
+          </div>
+        </section>
+        <section
+          v-else-if="adminTab==='orders'"
+          class="admin-panel"
+        >
+          <div v-if="!selectedAdminOrder">
+            <div class="panel-head">
+              <div>
+                <h2>შეკვეთები</h2>
+                <p>
+                  {{ ordersLoading ? 'იტვირთება...' : orderError || `${reportOrders.length} შეკვეთა არჩეულ პერიოდში` }}
+                </p>
+              </div>
+              <button @click="loadOrders">განახლება</button>
+            </div>
+            <div class="order-report-bar">
+              <div class="order-report-controls">
+                <div class="report-segments">
+                  <button
+                    v-for="option in reportPeriodOptions"
+                    :key="option.value"
+                    :class="{active: orderReportPeriod === option.value}"
+                    @click="orderReportPeriod = option.value"
+                  >
+                    {{ option.label }}
+                  </button>
+                </div>
+                <div class="report-dates">
+                  <label>
+                    <span>დან</span>
+                    <input
+                      v-model="orderReportPickerFrom"
+                      type="date"
+                    />
+                  </label>
+                  <label>
+                    <span>მდე</span>
+                    <input
+                      v-model="orderReportPickerTo"
+                      type="date"
+                    />
+                  </label>
+                </div>
+              </div>
+              <div class="order-report-grid">
+                <article
+                  v-for="item in orderReportStats"
+                  :key="item.label"
+                >
+                  <span>{{ item.label }}</span>
+                  <strong>{{ item.value }}</strong>
+                  <small>{{ item.note }}</small>
+                </article>
+              </div>
+            </div>
+            <OrderTable
+              :orders="paginatedReportOrders"
+              :labels="orderTableLabels"
+              show-date
+              :format-date="formatOrderDate"
+              :empty-text="!ordersLoading ? 'არჩეულ პერიოდში შეკვეთები არ არის.' : ''"
+              @open="openAdminOrder"
+            />
+            <div
+              v-if="reportOrders.length > adminPageSize"
+              class="admin-pagination"
+            >
+              <span>
+                {{ (ordersPage - 1) * adminPageSize + 1
+                }}-{{ Math.min(ordersPage * adminPageSize, reportOrders.length) }} /
+                {{ reportOrders.length }}
+              </span>
+              <div>
+                <button
+                  :disabled="ordersPage===1"
+                  @click="setAdminPage('orders', ordersPage - 1)"
+                >
+                  წინა
+                </button>
+                <button
+                  :disabled="ordersPage===ordersPageCount"
+                  @click="setAdminPage('orders', ordersPage + 1)"
+                >
+                  შემდეგი
+                </button>
+              </div>
+            </div>
+          </div>
+          <div
+            v-else
+            class="admin-order-detail"
+          >
+            <div class="admin-order-detail-head">
+              <button
+                class="back-link"
+                @click="closeAdminOrder"
+              >
+                <ArrowLeft :size="18" />
+                შეკვეთებში დაბრუნება
+              </button>
+              <div>
+                <small>{{ formatOrderDate(selectedAdminOrder.createdAt) }}</small>
+                <h2>{{ selectedAdminOrder.orderNumber }}</h2>
+              </div>
+              <label>
+                <span>სტატუსი</span>
+                <select
+                  :value="selectedAdminOrder.statusValue"
+                  :disabled="orderStatusSaving"
+                  @change="updateAdminOrderStatus($event.target.value)"
+                >
+                  <option
+                    v-for="option in orderStatusOptions"
+                    :key="option.value"
+                    :value="option.value"
+                  >
+                    {{ option.label }}
+                  </option>
+                </select>
+              </label>
+            </div>
+            <p
+              v-if="orderError"
+              class="admin-form-error"
+            >
+              {{ orderError }}
+            </p>
+            <div class="admin-order-detail-grid">
+              <article>
+                <small>მომხმარებელი</small>
+                <strong>{{ selectedAdminOrder.customerName || 'სახელი არ არის' }}</strong>
+                <span>{{ selectedAdminOrder.customer?.phone }}</span>
+                <span>{{ selectedAdminOrder.customer?.email || 'ელფოსტა არ არის' }}</span>
+              </article>
+              <article>
+                <small>მიწოდება</small>
+                <strong>{{ deliveryMethodLabel(selectedAdminOrder.delivery?.method) }}</strong>
+                <span>
+                  {{ selectedAdminOrder.delivery?.method === 'pickup' ? selectedAdminOrder.delivery?.pickupBranch : `${selectedAdminOrder.delivery?.city}, ${selectedAdminOrder.delivery?.address}` }}
+                </span>
+                <span>{{ selectedAdminOrder.delivery?.note || 'შენიშვნა არ არის' }}</span>
+              </article>
+              <article>
+                <small>გადახდის მეთოდი</small>
+                <strong>{{ selectedAdminOrder.paymentLabel }}</strong>
+                <span>ბანკის სტატუსი: {{ selectedAdminOrder.paymentStatusLabel }}</span>
+              </article>
+            </div>
+            <form
+              v-if="selectedAdminOrder.paymentMethod === 'liberty'"
+              class="admin-refund-form"
+              @submit.prevent="openRefundConfirmation"
+            >
+              <div>
+                <small>თანხის დაბრუნება</small>
+                <strong>Refund</strong>
+                <span>Liberty გადახდაზე შეგიძლია სრული ან ნაწილობრივი დაბრუნება.</span>
+              </div>
+              <label>
+                <span>თანხა ₾</span>
+                <input
+                  v-model="refundForm.amount"
+                  type="number"
+                  min="0.01"
+                  step="0.01"
+                />
+              </label>
+              <label>
+                <span>მიზეზი</span>
+                <input
+                  v-model="refundForm.reason"
+                  placeholder="მაგ: მომხმარებელმა გააუქმა"
+                />
+              </label>
+              <button
+                type="submit"
+                :disabled="refundSaving"
+              >
+                {{ refundSaving ? 'ბრუნდება...' : 'თანხის დაბრუნება' }}
+              </button>
+            </form>
+            <div class="admin-order-items">
+              <h3>პროდუქტები</h3>
+              <div
+                v-for="item in selectedAdminOrder.items"
+                :key="item.id"
+                class="admin-order-item"
+              >
+                <img
+                  :src="item.productImageUrl || 'https://agro-trade.ge/wp-content/uploads/2022/01/lawnmower.png'"
+                  :alt="item.productName"
+                />
+                <span>
+                  <strong>{{ item.productName }}</strong>
+                  <small>{{ item.productSku || item.productCategory || 'პროდუქტი' }}</small>
+                </span>
+                <b>{{ item.quantity }} × {{ Number(item.unitPrice).toLocaleString() }} ₾</b>
+                <strong>{{ Number(item.lineTotal).toLocaleString() }} ₾</strong>
+              </div>
+            </div>
+            <div class="admin-order-totals">
+              <span>
+                <small>პროდუქტები</small>
+                <strong>{{ Number(selectedAdminOrder.subtotal).toLocaleString() }} ₾</strong>
+              </span>
+              <span>
+                <small>მიწოდება</small>
+                <strong>{{ Number(selectedAdminOrder.deliveryPrice).toLocaleString() }} ₾</strong>
+              </span>
+              <span>
+                <small>სულ</small>
+                <strong>{{ Number(selectedAdminOrder.total).toLocaleString() }} ₾</strong>
+              </span>
+            </div>
+          </div>
+        </section>
+        <section
+          v-else-if="adminTab==='users'"
+          class="admin-panel"
+        >
+          <div class="panel-head">
+            <div>
+              <h2>მომხმარებლები</h2>
+              <p>
+                {{ usersLoading ? 'იტვირთება...' : userError || `${apiUsers.length} დარეგისტრირებული მომხმარებელი` }}
+              </p>
+            </div>
+            <div class="panel-actions">
+              <button @click="loadUsers">განახლება</button>
+              <button
+                v-if="currentUser?.role === 'admin'"
+                @click="openUserForm"
+              >
+                + მომხმარებელი
+              </button>
+            </div>
+          </div>
+          <form
+            v-if="showUserForm"
+            class="admin-user-form"
+            @submit.prevent="createAdminUser"
+          >
+            <label>
+              <span>სახელი</span>
+              <input
+                v-model="userForm.firstName"
+                required
+              />
+            </label>
+            <label>
+              <span>გვარი</span>
+              <input
+                v-model="userForm.lastName"
+                required
+              />
+            </label>
+            <label>
+              <span>მობილური</span>
+              <input
+                v-model="userForm.phone"
+                required
+              />
+            </label>
+            <label>
+              <span>ელფოსტა</span>
+              <input
+                v-model="userForm.email"
+                type="email"
+                required
+              />
+            </label>
+            <label>
+              <span>პაროლი</span>
+              <input
+                v-model="userForm.password"
+                type="password"
+                required
+                minlength="6"
+              />
+            </label>
+            <label>
+              <span>როლი</span>
+              <select v-model="userForm.role">
+                <option value="user">user</option>
+                <option value="manager">manager</option>
+                <option value="admin">admin</option>
+              </select>
+            </label>
+            <div>
+              <button
+                type="button"
+                @click="closeUserForm"
+              >
+                გაუქმება
+              </button>
+              <button
+                type="submit"
+                :disabled="userSaving"
+              >
+                {{ userSaving ? 'ემატება...' : 'დამატება' }}
+              </button>
+            </div>
+          </form>
+          <p
+            v-if="userError"
+            class="admin-form-error"
+          >
+            {{ userError }}
+          </p>
+          <div class="admin-user-cards">
+            <article
+              v-for="user in paginatedUsers"
+              :key="user.id"
+              :class="[`role-${user.role}`, {blocked:user.isBlocked}]"
+            >
+              <div>
+                <strong>{{ user.firstName }} {{ user.lastName }}</strong>
+                <small :class="`user-role user-role-${user.role}`">
+                  {{ user.isBlocked ? 'blocked' : user.role }}
+                </small>
+              </div>
+              <span>{{ user.email }}</span>
+              <span>{{ user.phone }}</span>
+              <label
+                v-if="currentUser?.role === 'admin'"
+                class="admin-user-role-select"
+              >
+                <span>როლი</span>
+                <select
+                  :value="user.role"
+                  :disabled="userRoleSaving === user.id || user.isBlocked"
+                  @change="updateUserRole(user, $event.target.value)"
+                >
+                  <option value="user">user</option>
+                  <option value="manager">manager</option>
+                  <option value="admin">admin</option>
+                </select>
+              </label>
+              <div
+                v-if="currentUser?.role === 'admin'"
+                class="admin-user-card-actions"
+              >
+                <button
+                  type="button"
+                  :disabled="userActionSaving === user.id || currentUser?.id === user.id"
+                  @click="updateUserBlock(user)"
+                >
+                  {{ user.isBlocked ? 'გახსნა' : 'დაბლოკვა' }}
+                </button>
+                <button
+                  type="button"
+                  :disabled="userActionSaving === user.id || currentUser?.id === user.id"
+                  @click="deleteUser(user)"
+                >
+                  წაშლა
+                </button>
+              </div>
+            </article>
+          </div>
+          <div
+            v-if="apiUsers.length > adminPageSize"
+            class="admin-pagination"
+          >
+            <span>
+              {{ (usersPage - 1) * adminPageSize + 1
+              }}-{{ Math.min(usersPage * adminPageSize, apiUsers.length) }} / {{ apiUsers.length }}
+            </span>
+            <div>
+              <button
+                :disabled="usersPage===1"
+                @click="setAdminPage('users', usersPage - 1)"
+              >
+                წინა
+              </button>
+              <button
+                :disabled="usersPage===usersPageCount"
+                @click="setAdminPage('users', usersPage + 1)"
+              >
+                შემდეგი
+              </button>
+            </div>
+          </div>
+          <p
+            v-if="!usersLoading && !apiUsers.length"
+            class="admin-empty-text"
+          >
+            მომხმარებლები ჯერ არ არიან დარეგისტრირებული.
+          </p>
+        </section>
+        <section
+          v-else-if="adminTab==='logs'"
+          class="admin-panel"
+        >
+          <div class="panel-head">
+            <div>
+              <h2>მნიშვნელოვანი ლოგები</h2>
+              <p>
+                {{ activityLogsLoading ? 'იტვირთება...' : activityLogsError || `${activityLogs.length} ბოლო მოვლენა` }}
+              </p>
+            </div>
+            <button @click="loadActivityLogs">განახლება</button>
+          </div>
+          <div class="admin-log-list">
+            <article
+              v-for="log in paginatedLogs"
+              :key="log.id"
+              :class="`severity-${log.severity}`"
+            >
+              <div class="admin-log-main">
+                <span>{{ formatOrderDate(log.createdAt) }}</span>
+                <strong>{{ log.message }}</strong>
+                <small>
+                  {{ log.orderNumber || 'შეკვეთის გარეშე' }}
+                  <template v-if="log.provider">• {{ log.provider }}</template>
+                  <template v-if="log.status">• {{ log.status }}</template>
+                </small>
+              </div>
+              <em>{{ log.severity }}</em>
+              <p v-if="log.details">{{ log.details }}</p>
+            </article>
+          </div>
+          <div
+            v-if="activityLogs.length > adminPageSize"
+            class="admin-pagination"
+          >
+            <span>
+              {{ (logsPage - 1) * adminPageSize + 1
+              }}-{{ Math.min(logsPage * adminPageSize, activityLogs.length) }} /
+              {{ activityLogs.length }}
+            </span>
+            <div>
+              <button
+                :disabled="logsPage===1"
+                @click="setAdminPage('logs', logsPage - 1)"
+              >
+                წინა
+              </button>
+              <button
+                :disabled="logsPage===logsPageCount"
+                @click="setAdminPage('logs', logsPage + 1)"
+              >
+                შემდეგი
+              </button>
+            </div>
+          </div>
+          <p
+            v-if="!activityLogsLoading && !activityLogs.length"
+            class="admin-empty-text"
+          >
+            მნიშვნელოვანი ლოგი ჯერ არ არის.
+          </p>
+        </section>
+        <section
+          v-else-if="adminTab==='categories'"
+          class="admin-panel"
+        >
+          <div class="panel-head">
+            <div>
+              <h2>კატეგორიები</h2>
+              <p>{{ categoriesError || '2-3 დონიანი კატეგორიების მართვა' }}</p>
+            </div>
+          </div>
+          <form
+            class="admin-category-form"
+            @submit.prevent="saveCategory"
+          >
+            <label>
+              <span>სახელი</span>
+              <input
+                ref="categoryNameInput"
+                v-model="categoryForm.name"
+                required
+                placeholder="მაგ: კუთხსახეხები"
+              />
+            </label>
+            <label>
+              <span>მშობელი კატეგორია</span>
+              <select v-model="categoryForm.parentId">
+                <option value="">მთავარი კატეგორია</option>
+                <option
+                  v-for="cat in flatCategories.filter(item => item.id !== categoryForm.id)"
+                  :key="cat.id"
+                  :value="cat.id"
+                >
+                  {{ '— '.repeat(cat.level) }}{{ cat.name }}
+                </option>
+              </select>
+            </label>
+            <label>
+              <span>რიგითობა</span>
+              <input
+                v-model="categoryForm.sortOrder"
+                type="number"
+                min="0"
+              />
+            </label>
+            <label class="admin-category-photo-picker">
+              <span>კატეგორიის ფოტო</span>
+              <input
+                type="file"
+                accept="image/*"
+                @change="setCategoryImage"
+              />
+              <b>ფოტოს არჩევა</b>
+              <small v-if="categoryForm.imageFile">{{ categoryForm.imageFile.name }}</small>
+              <small v-else-if="categoryForm.imageUrl">ფოტო დამატებულია</small>
+              <small v-else>აირჩიე ფოტო კატეგორიის ბარათისთვის</small>
+            </label>
+            <div
+              v-if="categoryForm.imageUrl"
+              class="admin-category-image-preview"
+            >
+              <img
+                :src="categoryForm.imageUrl"
+                alt="კატეგორიის ფოტო"
+              />
+              <button
+                type="button"
+                @click="categoryForm.imageUrl=''; categoryForm.imageFile=null"
+              >
+                წაშლა
+              </button>
+            </div>
+            <div class="admin-category-form-actions">
+              <button
+                type="button"
+                @click="resetCategoryForm"
+              >
+                გაუქმება
+              </button>
+              <button
+                type="submit"
+                :disabled="categorySaving"
+              >
+                {{ categoryForm.id ? 'შენახვა' : 'დამატება' }}
+              </button>
+            </div>
+          </form>
+          <div class="admin-category-list">
+            <article
+              v-for="cat in flatCategories"
+              :key="cat.id"
+              :style="{ '--level': cat.level }"
+            >
+              <span>
+                <strong>{{ cat.name }}</strong>
+                <small>
+                  {{ cat.parentId ? 'ქვეკატეგორია' : 'მთავარი კატეგორია' }} •
+                  {{ cat.productCount }} პროდუქტი
+                </small>
+              </span>
+              <div class="admin-category-actions">
+                <button @click="editCategory(cat)">რედაქტირება</button>
+                <button @click="deleteCategory(cat)">წაშლა</button>
+              </div>
+            </article>
+            <p v-if="!flatCategories.length">კატეგორიები ჯერ არ არის დამატებული.</p>
+          </div>
+        </section>
+        <section
+          v-else-if="adminTab==='brands'"
+          class="admin-panel"
+        >
+          <div class="panel-head">
+            <div>
+              <h2>ბრენდები</h2>
+              <p>{{ brandsError || 'ბრენდების მართვა და carousel-ში გამოჩენა' }}</p>
+            </div>
+          </div>
+          <form
+            class="admin-category-form"
+            @submit.prevent="saveBrand"
+          >
+            <label>
+              <span>სახელი</span>
+              <input
+                v-model="brandForm.name"
+                required
+                placeholder="მაგ: STIHL"
+              />
+            </label>
+            <label>
+              <span>რიგითობა</span>
+              <input
+                v-model="brandForm.sortOrder"
+                type="number"
+                min="0"
+              />
+            </label>
+            <div class="admin-category-form-actions">
+              <button
+                type="button"
+                @click="resetBrandForm"
+              >
+                გაუქმება
+              </button>
+              <button
+                type="submit"
+                :disabled="brandSaving"
+              >
+                {{ brandForm.id ? 'შენახვა' : 'დამატება' }}
+              </button>
+            </div>
+          </form>
+          <div class="admin-category-list">
+            <article
+              v-for="brand in apiBrands"
+              :key="brand.id"
+            >
+              <span>
+                <strong>{{ brand.name }}</strong>
+                <small>{{ brand.productCount }} პროდუქტი</small>
+              </span>
+              <div class="admin-category-actions">
+                <button @click="editBrand(brand)">რედაქტირება</button>
+                <button @click="deleteBrand(brand)">წაშლა</button>
+              </div>
+            </article>
+            <p v-if="!apiBrands.length">ბრენდები ჯერ არ არის დამატებული.</p>
+          </div>
+        </section>
+        <section
+          v-else-if="adminTab==='discounts'"
+          class="admin-panel"
+        >
+          <div class="panel-head">
+            <div>
+              <h2>ფასდაკლებები</h2>
+              <p>აირჩიე ბაზაში დამატებული პროდუქტი და მიუთითე ფასდაკლებული ფასი</p>
+            </div>
+            <button @click="openDiscountForm()">+ აქცია</button>
+          </div>
+          <form
+            v-if="showDiscountForm"
+            class="admin-discount-form"
+            @submit.prevent="saveDiscount"
+          >
+            <label
+              class="admin-discount-product-picker"
+              @focusout="setTimeout(()=>discountProductPickerOpen=false,120)"
+            >
+              <span>პროდუქტი</span>
+              <input
+                v-model="discountProductSearch"
+                type="search"
+                placeholder="მოძებნე პროდუქტი..."
+                @focus="discountProductPickerOpen=true"
+                @input="discountProductPickerOpen=true"
+              />
+              <input
+                v-model="discountForm.productId"
+                type="hidden"
+              />
+              <div
+                v-if="discountProductPickerOpen"
+                class="admin-discount-product-menu"
+              >
+                <button
+                  v-for="item in discountProductOptions"
+                  :key="item.backendId"
+                  type="button"
+                  :class="{active:String(item.backendId)===String(discountForm.productId)}"
+                  @mousedown.prevent="selectDiscountProduct(item)"
+                >
+                  <img
+                    :src="item.image"
+                    :alt="item.name"
+                    @error="useFallbackImage"
+                  />
+                  <span>
+                    <strong>{{ item.name }}</strong>
+                    <small>{{ item.category }} • {{ item.price.toLocaleString() }} ₾</small>
+                  </span>
+                </button>
+                <p v-if="!discountProductOptions.length">პროდუქტი ვერ მოიძებნა.</p>
+              </div>
+            </label>
+            <label>
+              <span>ძველი ფასი ₾</span>
+              <input
+                v-model="discountForm.regularPrice"
+                type="number"
+                min="0.01"
+                step="0.01"
+              />
+            </label>
+            <label>
+              <span>ფასდაკლებული ფასი ₾</span>
+              <input
+                v-model="discountForm.salePrice"
+                type="number"
+                min="0.01"
+                step="0.01"
+              />
+            </label>
+            <label>
+              <span>პროცენტი</span>
+              <input
+                v-model="discountForm.percent"
+                type="number"
+                min="1"
+                max="99"
+                step="1"
+                @input="applyDiscountPercent"
+              />
+            </label>
+            <div class="admin-discount-actions">
+              <button
+                type="button"
+                @click="closeDiscountForm"
+              >
+                გაუქმება
+              </button>
+              <button
+                type="submit"
+                :disabled="discountSaving"
+              >
+                {{ discountSaving ? 'ინახება...' : 'ფასდაკლებაში დამატება' }}
+              </button>
+            </div>
+          </form>
+          <p
+            v-if="productsError"
+            class="admin-form-error"
+          >
+            {{ productsError }}
+          </p>
+          <div class="admin-discount-list">
+            <article
+              v-for="item in discountProducts"
+              :key="item.id"
+            >
+              <img
+                :src="item.image"
+                :alt="item.name"
+                @error="useFallbackImage"
+              />
+              <span>
+                <strong>{{ item.name }}</strong>
+                <small>
+                  {{ item.oldPrice.toLocaleString() }} ₾ → {{ item.price.toLocaleString() }} ₾
+                </small>
+              </span>
+              <b>-{{ Math.round((item.oldPrice - item.price) / item.oldPrice * 100) }}%</b>
+              <button @click="openDiscountForm(item)">შეცვლა</button>
+              <button @click="removeDiscount(item)">მოხსნა</button>
+            </article>
+            <p v-if="!discountProducts.length">ფასდაკლებული პროდუქტი ჯერ არ არის.</p>
+          </div>
+        </section>
+        <section
+          v-else-if="adminTab==='stock'"
+          class="admin-panel"
+        >
+          <div class="panel-head">
+            <div>
+              <h2>მარაგები</h2>
+              <p>{{ stockProducts.length }} პროდუქტი • ჯერ ამოწურული, მერე იწურება</p>
+            </div>
+            <button @click="loadProducts">განახლება</button>
+          </div>
+          <div class="admin-stock-toolbar">
+            <label>
+              <Search :size="15" />
+              <input
+                v-model="stockSearch"
+                placeholder="პროდუქტის, SKU-ს ან ბრენდის ძებნა"
+                @input="stockVisibleCount=24"
+              />
+            </label>
+            <div>
+              <button
+                :class="{active:stockFilter==='all'}"
+                @click="stockFilter='all'; stockVisibleCount=24"
+              >
+                ყველა
+              </button>
+              <button
+                :class="{active:stockFilter==='low'}"
+                @click="stockFilter='low'; stockVisibleCount=24"
+              >
+                იწურება
+              </button>
+              <button
+                :class="{active:stockFilter==='out'}"
+                @click="stockFilter='out'; stockVisibleCount=24"
+              >
+                არ არის
+              </button>
+            </div>
+          </div>
+          <div class="admin-stock-grid">
+            <article
+              v-for="item in displayedStockProducts"
+              :key="item.id"
+              :class="{empty:Number(item.stock || 0)<=0}"
+            >
+              <img
+                :src="item.image"
+                :alt="item.name"
+                @error="useFallbackImage"
+              />
+              <strong>{{ item.name }}</strong>
+              <small>
+                {{ item.category }}
+                <template v-if="item.brand">• {{ item.brand }}</template>
+              </small>
+              <div class="stock-total">
+                <span>საერთო მარაგი</span>
+                <b>{{ item.stock }} ცალი</b>
+              </div>
+              <div class="admin-stock-actions">
+                <em>
+                  {{ Number(item.stock || 0) <= 0 ? 'არ არის მარაგში' : Number(item.stock || 0) <= 2 ? 'მარაგი იწურება' : 'მარაგშია' }}
+                </em>
+                <button @click="editProduct(item)">შევსება</button>
+              </div>
+            </article>
+          </div>
+          <div
+            v-if="stockVisibleCount < stockProducts.length"
+            class="load-more admin-stock-more"
+          >
+            <p>ნაჩვენებია {{ displayedStockProducts.length }} / {{ stockProducts.length }}</p>
+            <button @click="stockVisibleCount += 24">
+              მეტის ჩვენება
+              <Plus :size="17" />
+            </button>
+          </div>
+          <p
+            v-if="!stockProducts.length"
+            class="admin-empty-text"
+          >
+            პროდუქტი ვერ მოიძებნა.
+          </p>
+        </section>
+        <section
+          v-else
+          class="admin-panel"
+        >
+          <div class="panel-head">
+            <div>
+              <h2>პარამეტრები</h2>
+              <p>მაღაზიის ძირითადი მონაცემები</p>
+            </div>
+            <button>შენახვა</button>
+          </div>
+          <div class="admin-settings">
+            <label>
+              <span>ტელეფონი</span>
+              <input value="+995 598 850 503" />
+            </label>
+            <label>
+              <span>მიწოდების ტექსტი</span>
+              <input value="უფასო მიწოდება თბილისში 300₾-დან" />
+            </label>
+            <label>
+              <span>სამუშაო საათები</span>
+              <input value="ორშ–შაბ: 09:00–18:00" />
+            </label>
+          </div>
+        </section>
       </section>
     </main>
 
     <transition name="compare-drawer">
-      <aside v-if="compareProducts.length && !adminPage" class="compare-bar">
+      <aside
+        v-if="compareProducts.length && !adminPage"
+        class="compare-bar"
+      >
         <div>
-          <span><Scale :size="17" /> შედარება</span>
+          <span>
+            <Scale :size="17" />
+            შედარება
+          </span>
           <strong>{{ compareProducts.length }} / 2 პროდუქტი</strong>
         </div>
         <div class="compare-mini-list">
-          <article v-for="product in compareProducts" :key="product.id">
-            <img :src="product.image" :alt="product.name">
+          <article
+            v-for="product in compareProducts"
+            :key="product.id"
+          >
+            <img
+              :src="product.image"
+              :alt="product.name"
+            />
             <span>{{ product.name }}</span>
             <button @click="toggleCompare(product)"><X :size="14" /></button>
           </article>
-          <article v-if="compareProducts.length < 2" class="compare-placeholder">აირჩიე კიდევ ერთი პროდუქტი</article>
+          <article
+            v-if="compareProducts.length < 2"
+            class="compare-placeholder"
+          >
+            აირჩიე კიდევ ერთი პროდუქტი
+          </article>
         </div>
-        <button class="compare-open" :disabled="compareProducts.length < 2" @click="openCompare">შედარება</button>
-        <button class="compare-clear" @click="clearCompare"><X :size="17" /></button>
+        <button
+          class="compare-open"
+          :disabled="compareProducts.length < 2"
+          @click="openCompare"
+        >
+          შედარება
+        </button>
+        <button
+          class="compare-clear"
+          @click="clearCompare"
+        >
+          <X :size="17" />
+        </button>
       </aside>
     </transition>
 
     <transition name="filter-fade">
-      <div v-if="filterOpen" class="filter-overlay" @click.self="filterOpen=false">
+      <div
+        v-if="filterOpen"
+        class="filter-overlay"
+        @click.self="filterOpen=false"
+      >
         <aside class="filter-panel">
           <div class="filter-head">
-            <div><span>ფილტრი</span><strong>პროდუქციის შერჩევა</strong></div>
+            <div>
+              <span>ფილტრი</span>
+              <strong>პროდუქციის შერჩევა</strong>
+            </div>
             <button @click="filterOpen=false"><X /></button>
           </div>
 
           <section class="filter-group">
             <h3>ფასი</h3>
             <div class="price-filter">
-              <label><span>მინ.</span><input v-model="minPrice" type="number" min="0" placeholder="0" @input="visibleCount=12"></label>
-              <label><span>მაქს.</span><input v-model="maxPrice" type="number" min="0" placeholder="15000" @input="visibleCount=12"></label>
+              <label>
+                <span>მინ.</span>
+                <input
+                  v-model="minPrice"
+                  type="number"
+                  min="0"
+                  placeholder="0"
+                  @input="visibleCount=12"
+                />
+              </label>
+              <label>
+                <span>მაქს.</span>
+                <input
+                  v-model="maxPrice"
+                  type="number"
+                  min="0"
+                  placeholder="15000"
+                  @input="visibleCount=12"
+                />
+              </label>
             </div>
           </section>
 
           <section class="filter-group">
             <h3>ბრენდი</h3>
             <div class="filter-pills">
-              <button v-for="brand in brandFilterOptions" :key="brand" :class="{active:selectedBrand===brand}" @click="selectedBrand=brand; visibleCount=12">{{ brand }}</button>
+              <button
+                v-for="brand in brandFilterOptions"
+                :key="brand"
+                :class="{active:selectedBrand===brand}"
+                @click="selectedBrand=brand; visibleCount=12"
+              >
+                {{ brand }}
+              </button>
             </div>
           </section>
 
           <section class="filter-group">
             <h3>მდგომარეობა</h3>
-            <label class="filter-check"><input v-model="onlyInStock" type="checkbox" @change="visibleCount=12"><span></span> მხოლოდ მარაგში</label>
-            <label class="filter-check"><input v-model="onlyDiscounted" type="checkbox" @change="visibleCount=12"><span></span> ფასდაკლებული</label>
+            <label class="filter-check">
+              <input
+                v-model="onlyInStock"
+                type="checkbox"
+                @change="visibleCount=12"
+              />
+              <span></span>
+              მხოლოდ მარაგში
+            </label>
+            <label class="filter-check">
+              <input
+                v-model="onlyDiscounted"
+                type="checkbox"
+                @change="visibleCount=12"
+              />
+              <span></span>
+              ფასდაკლებული
+            </label>
           </section>
 
           <section class="filter-group">
             <h3>სორტირება</h3>
-            <select v-model="sortBy" @change="visibleCount=12">
+            <select
+              v-model="sortBy"
+              @change="visibleCount=12"
+            >
               <option value="popular">პოპულარული</option>
               <option value="price-low">იაფიდან ძვირისკენ</option>
               <option value="price-high">ძვირიდან იაფისკენ</option>
@@ -3431,88 +6524,488 @@ async function placeOrder(method) {
     </transition>
 
     <transition name="lightbox">
-      <div v-if="comparePage" class="compare-modal" @click.self="comparePage=false">
+      <div
+        v-if="comparePage"
+        class="compare-modal"
+        @click.self="comparePage=false"
+      >
         <section class="compare-panel">
-          <button class="compare-close" @click="comparePage=false"><X /></button>
+          <button
+            class="compare-close"
+            @click="comparePage=false"
+          >
+            <X />
+          </button>
           <div class="compare-head">
-            <span class="eyebrow"><span></span> პროდუქტის შედარება</span>
+            <span class="eyebrow">
+              <span></span>
+              პროდუქტის შედარება
+            </span>
             <h2>შეადარე არჩეული პროდუქტები</h2>
             <p>ნახე ფასი, მარაგი და მთავარი მახასიათებლები ერთ ფანჯარაში.</p>
           </div>
           <div class="compare-table">
             <div class="compare-row compare-products">
               <b>პროდუქტი</b>
-              <article v-for="product in compareProducts" :key="product.id">
-                <img :src="product.image" :alt="product.name">
+              <article
+                v-for="product in compareProducts"
+                :key="product.id"
+              >
+                <img
+                  :src="product.image"
+                  :alt="product.name"
+                />
                 <strong>{{ product.name }}</strong>
                 <small>{{ product.category }}</small>
               </article>
             </div>
-            <div class="compare-row"><b>ფასი</b><span v-for="product in compareProducts" :key="product.id">{{ product.price.toLocaleString() }} ₾</span></div>
-            <div class="compare-row"><b>ფასდაკლება</b><span v-for="product in compareProducts" :key="product.id">{{ product.oldPrice ? `${formatMoney(discountAmount(product))} ₾` : 'არ აქვს' }}</span></div>
-            <div class="compare-row"><b>მარაგი</b><span v-for="product in compareProducts" :key="product.id">{{ product.stock }} ცალი</span></div>
-            <div class="compare-row compare-specs"><b>მახასიათებლები</b><ul v-for="product in compareProducts" :key="product.id"><li v-for="spec in product.specs" :key="spec">{{ spec }}</li></ul></div>
+            <div class="compare-row">
+              <b>ფასი</b>
+              <span
+                v-for="product in compareProducts"
+                :key="product.id"
+              >
+                {{ product.price.toLocaleString() }} ₾
+              </span>
+            </div>
+            <div class="compare-row">
+              <b>ფასდაკლება</b>
+              <span
+                v-for="product in compareProducts"
+                :key="product.id"
+              >
+                {{ product.oldPrice ? `${formatMoney(discountAmount(product))} ₾` : 'არ აქვს' }}
+              </span>
+            </div>
+            <div class="compare-row">
+              <b>მარაგი</b>
+              <span
+                v-for="product in compareProducts"
+                :key="product.id"
+              >
+                {{ product.stock }} ცალი
+              </span>
+            </div>
+            <div class="compare-row compare-specs">
+              <b>მახასიათებლები</b>
+              <ul
+                v-for="product in compareProducts"
+                :key="product.id"
+              >
+                <li
+                  v-for="spec in product.specs"
+                  :key="spec"
+                >
+                  {{ spec }}
+                </li>
+              </ul>
+            </div>
           </div>
           <div class="compare-actions">
-            <button v-for="product in compareProducts" :key="product.id" @click="comparePage=false; openProductPage(product)">ნახე {{ product.name }}</button>
+            <button
+              v-for="product in compareProducts"
+              :key="product.id"
+              @click="comparePage=false; openProductPage(product)"
+            >
+              ნახე {{ product.name }}
+            </button>
           </div>
         </section>
       </div>
     </transition>
 
     <transition name="modal-fade">
-      <div v-if="authOpen" class="admin-product-modal" @click.self="closeAuth">
-        <form class="auth-modal" @submit.prevent="submitAuth">
+      <div
+        v-if="authOpen"
+        class="admin-product-modal"
+        @click.self="closeAuth"
+      >
+        <form
+          class="auth-modal"
+          @submit.prevent="submitAuth"
+        >
           <div class="admin-product-form-head">
-            <div><small>ანგარიში</small><h2>{{ authMode === 'login' ? 'ავტორიზაცია' : 'რეგისტრაცია' }}</h2></div>
-            <button type="button" @click="closeAuth"><X :size="18" /></button>
+            <div>
+              <small>ანგარიში</small>
+              <h2>{{ authMode === 'login' ? 'ავტორიზაცია' : 'რეგისტრაცია' }}</h2>
+            </div>
+            <button
+              type="button"
+              @click="closeAuth"
+            >
+              <X :size="18" />
+            </button>
           </div>
-          <div class="auth-tabs"><button type="button" :class="{active:authMode==='login'}" @click="authMode='login'; authError=''">შესვლა</button><button type="button" :class="{active:authMode==='register'}" @click="authMode='register'; authError=''">რეგისტრაცია</button></div>
+          <div class="auth-tabs">
+            <button
+              type="button"
+              :class="{active:authMode==='login'}"
+              @click="authMode='login'; authError=''"
+            >
+              შესვლა
+            </button>
+            <button
+              type="button"
+              :class="{active:authMode==='register'}"
+              @click="authMode='register'; authError=''"
+            >
+              რეგისტრაცია
+            </button>
+          </div>
           <div class="auth-form-grid">
-            <label v-if="authMode==='register'"><span>სახელი</span><input v-model="authForm.firstName" required></label>
-            <label v-if="authMode==='register'"><span>გვარი</span><input v-model="authForm.lastName" required></label>
-            <label v-if="authMode==='register'" class="full"><span>მობილურის ნომერი</span><input v-model="authForm.phone" required placeholder="+995 5XX XX XX XX"></label>
-            <label class="full"><span>ელფოსტა</span><input v-model="authForm.email" type="email" required></label>
-            <label class="full"><span>პაროლი</span><input v-model="authForm.password" type="password" required minlength="6"></label>
-            <label v-if="authMode==='register'" class="full"><span>გაიმეორე პაროლი</span><input v-model="authForm.confirmPassword" type="password" required minlength="6"></label>
+            <label v-if="authMode==='register'">
+              <span>სახელი</span>
+              <input
+                v-model="authForm.firstName"
+                required
+              />
+            </label>
+            <label v-if="authMode==='register'">
+              <span>გვარი</span>
+              <input
+                v-model="authForm.lastName"
+                required
+              />
+            </label>
+            <label
+              v-if="authMode==='register'"
+              class="full"
+            >
+              <span>მობილურის ნომერი</span>
+              <input
+                v-model="authForm.phone"
+                required
+                placeholder="+995 5XX XX XX XX"
+              />
+            </label>
+            <label class="full">
+              <span>ელფოსტა</span>
+              <input
+                v-model="authForm.email"
+                type="email"
+                required
+              />
+            </label>
+            <label class="full">
+              <span>პაროლი</span>
+              <input
+                v-model="authForm.password"
+                type="password"
+                required
+                minlength="6"
+              />
+            </label>
+            <label
+              v-if="authMode==='register'"
+              class="full"
+            >
+              <span>გაიმეორე პაროლი</span>
+              <input
+                v-model="authForm.confirmPassword"
+                type="password"
+                required
+                minlength="6"
+              />
+            </label>
           </div>
-          <p v-if="authError" class="admin-form-error">{{ authError }}</p>
-          <div class="admin-product-form-actions"><button type="button" @click="closeAuth">გაუქმება</button><button type="submit" :disabled="authSaving">{{ authSaving ? 'იტვირთება...' : (authMode === 'login' ? 'შესვლა' : 'რეგისტრაცია') }}</button></div>
+          <p
+            v-if="authError"
+            class="admin-form-error"
+          >
+            {{ authError }}
+          </p>
+          <div class="admin-product-form-actions">
+            <button
+              type="button"
+              @click="closeAuth"
+            >
+              გაუქმება
+            </button>
+            <button
+              type="submit"
+              :disabled="authSaving"
+            >
+              {{ authSaving ? 'იტვირთება...' : (authMode === 'login' ? 'შესვლა' : 'რეგისტრაცია') }}
+            </button>
+          </div>
         </form>
       </div>
     </transition>
 
     <footer v-if="!adminPage">
-      <div class="wrap footer-grid"><div><a class="logo image-logo footer-logo" href="#" @click.prevent="goHome"><img src="/agrotrade_logo.png" alt="Agro Trade"></a><p>ხარისხიანი სასოფლო-სამეურნეო ტექნიკა და პროფესიონალური მომსახურება.</p></div><div><h4>ნავიგაცია</h4><a href="#">საიტის რუკა</a><a href="#" @click.prevent="goHome">მთავარი</a><a href="#" @click.prevent="scrollToSection('service-info')">ჩვენ შესახებ</a><a href="#" @click.prevent="privacyConsentOpen=true; privacyConsentExpanded=true">კონფიდენციალურობის პოლიტიკა</a><a href="#" @click.prevent="returnPolicyOpen=true">დაბრუნების პოლიტიკა</a><a href="#" @click.prevent="deliveryPolicyOpen=true">მიწოდების პოლიტიკა</a><a href="#" @click.prevent="openTermsPolicy">წესები და პირობები</a><a href="#" @click.prevent="installmentPolicyOpen=true">განვადება</a><a href="#" @click.prevent="paymentPolicyOpen=true">გადახდა</a><a href="#" @click.prevent="warrantyPolicyOpen=true">გარანტია</a><a  :href="publicAssetUrl('return-form.pdf')" target="_blank" rel="noopener">დაბრუნების ფორმა</a></div><div class="footer-contact"><h4>კონტაქტი</h4><a href="https://www.facebook.com/AGROTRADEGEO" target="_blank" rel="noopener">Facebook</a><a href="https://www.instagram.com/agrotradegeo/" target="_blank" rel="noopener">Instagram</a><a href="https://www.tiktok.com/@agro.trade3" target="_blank" rel="noopener">TikTok</a><a href="tel:+995598850503">Phone: +995 598 850 503</a><a href="mailto:agrotradegeo@gmail.com">Email: agrotradegeo@gmail.com</a></div><div class="footer-addresses"><h4>მისამართები</h4><a href="https://maps.app.goo.gl/PvjEHT4oDRApxGAeA" target="_blank" rel="noopener">თბილისი, წერეთლის გამზ. N147</a><a href="https://maps.app.goo.gl/3NDu29YprotRacKc9" target="_blank" rel="noopener">ოკამი, თბილისი-სენაკი-ლესელიძის მე-40 კილომეტრი</a><a href="https://maps.app.goo.gl/BevpdezxUeabjfyn9" target="_blank" rel="noopener">ზესტაფონი, რუსთაველის ქ. N60</a><span>ორშ–შაბ: 09:00–18:00</span></div></div><div class="wrap copyright">© 2026 Agro Trade. ყველა უფლება დაცულია.</div>
+      <div class="wrap footer-grid">
+        <div>
+          <a
+            class="logo image-logo footer-logo"
+            href="#"
+            @click.prevent="goHome"
+          >
+            <img
+              src="/agrotrade_logo.png"
+              alt="Agro Trade"
+            />
+          </a>
+          <p>ხარისხიანი სასოფლო-სამეურნეო ტექნიკა და პროფესიონალური მომსახურება.</p>
+        </div>
+        <div>
+          <h4>ნავიგაცია</h4>
+          <a href="#">საიტის რუკა</a>
+          <a
+            href="#"
+            @click.prevent="goHome"
+          >
+            მთავარი
+          </a>
+          <a
+            href="#"
+            @click.prevent="scrollToSection('service-info')"
+          >
+            ჩვენ შესახებ
+          </a>
+          <a
+            href="#"
+            @click.prevent="privacyConsentOpen=true; privacyConsentExpanded=true"
+          >
+            კონფიდენციალურობის პოლიტიკა
+          </a>
+          <a
+            href="#"
+            @click.prevent="returnPolicyOpen=true"
+          >
+            დაბრუნების პოლიტიკა
+          </a>
+          <a
+            href="#"
+            @click.prevent="deliveryPolicyOpen=true"
+          >
+            მიწოდების პოლიტიკა
+          </a>
+          <a
+            href="#"
+            @click.prevent="openTermsPolicy"
+          >
+            წესები და პირობები
+          </a>
+          <a
+            href="#"
+            @click.prevent="installmentPolicyOpen=true"
+          >
+            განვადება
+          </a>
+          <a
+            href="#"
+            @click.prevent="paymentPolicyOpen=true"
+          >
+            გადახდა
+          </a>
+          <a
+            href="#"
+            @click.prevent="warrantyPolicyOpen=true"
+          >
+            გარანტია
+          </a>
+          <a
+            :href="publicAssetUrl('return-form.pdf')"
+            target="_blank"
+            rel="noopener"
+          >
+            დაბრუნების ფორმა
+          </a>
+        </div>
+        <div class="footer-contact">
+          <h4>კონტაქტი</h4>
+          <a
+            href="https://www.facebook.com/AGROTRADEGEO"
+            target="_blank"
+            rel="noopener"
+          >
+            Facebook
+          </a>
+          <a
+            href="https://www.instagram.com/agrotradegeo/"
+            target="_blank"
+            rel="noopener"
+          >
+            Instagram
+          </a>
+          <a
+            href="https://www.tiktok.com/@agro.trade3"
+            target="_blank"
+            rel="noopener"
+          >
+            TikTok
+          </a>
+          <a href="tel:+995598850503">Phone: +995 598 850 503</a>
+          <a href="mailto:agrotradegeo@gmail.com">Email: agrotradegeo@gmail.com</a>
+        </div>
+        <div class="footer-addresses">
+          <h4>მისამართები</h4>
+          <a
+            href="https://maps.app.goo.gl/PvjEHT4oDRApxGAeA"
+            target="_blank"
+            rel="noopener"
+          >
+            თბილისი, წერეთლის გამზ. N147
+          </a>
+          <a
+            href="https://maps.app.goo.gl/3NDu29YprotRacKc9"
+            target="_blank"
+            rel="noopener"
+          >
+            ოკამი, თბილისი-სენაკი-ლესელიძის მე-40 კილომეტრი
+          </a>
+          <a
+            href="https://maps.app.goo.gl/BevpdezxUeabjfyn9"
+            target="_blank"
+            rel="noopener"
+          >
+            ზესტაფონი, რუსთაველის ქ. N60
+          </a>
+          <span>ორშ–შაბ: 09:00–18:00</span>
+        </div>
+      </div>
+      <div class="wrap copyright">© 2026 Agro Trade. ყველა უფლება დაცულია.</div>
     </footer>
 
     <transition name="modal-fade">
-      <div v-if="showAddProduct" class="admin-product-modal" @click.self="closeAddProduct">
-        <form class="admin-product-form" @submit.prevent="saveProduct">
+      <div
+        v-if="showAddProduct"
+        class="admin-product-modal"
+        @click.self="closeAddProduct"
+      >
+        <form
+          class="admin-product-form"
+          @submit.prevent="saveProduct"
+        >
           <div class="admin-product-form-head">
             <div>
               <small>ლოკალური ბაზა</small>
               <h2>{{ productForm.id ? 'პროდუქტის რედაქტირება' : 'ახალი პროდუქტის დამატება' }}</h2>
             </div>
-            <button type="button" @click="closeAddProduct"><X :size="18" /></button>
+            <button
+              type="button"
+              @click="closeAddProduct"
+            >
+              <X :size="18" />
+            </button>
           </div>
           <div class="admin-product-form-grid">
-            <label class="full"><span>პროდუქტის სახელი *</span><input v-model="productForm.name" required placeholder="მაგ: მოტობლოკი AGRI 177F"></label>
-            <label><span>SKU / კოდი</span><input v-model="productForm.sku" placeholder="AG-177F"></label>
-            <label><span>ფასი ₾</span><input v-model="productForm.price" type="number" min="0" step="0.01" placeholder="1700"></label><label><span>ფასდაკლებული ფასი ₾</span><input v-model="productForm.salePrice" type="number" min="0" step="0.01"></label>
-            <label><span>მარაგი</span><input v-model="productForm.stockQuantity" type="number" min="0" step="1" placeholder=""></label>
-            <label><span>ბრენდი</span><select v-model="productForm.brandId"><option value="">აირჩიე ბრენდი</option><option v-for="brand in apiBrands" :key="brand.id" :value="brand.id">{{ brand.name }}</option></select></label>
-            <label v-if="flatCategories.length"><span>კატეგორია</span><select v-model="productForm.categoryId" @change="selectProductCategory"><option value="">აირჩიე კატეგორია</option><option v-for="cat in flatCategories" :key="cat.id" :value="cat.id">{{ '— '.repeat(cat.level) }}{{ cat.name }}</option></select></label>
-            <label v-else><span>კატეგორია</span><input v-model="productForm.categoryNames" placeholder="მოტობლოკები"></label>
-            <label class="full"><span>ფოტოების ატვირთვა (მაქს. 3)</span><input type="file" accept="image/*" multiple :disabled="productForm.imagePreviews.length >= 3" @change="setProductImage"></label>
+            <label class="full">
+              <span>პროდუქტის სახელი *</span>
+              <input
+                v-model="productForm.name"
+                required
+                placeholder="მაგ: მოტობლოკი AGRI 177F"
+              />
+            </label>
+            <label>
+              <span>SKU / კოდი</span>
+              <input
+                v-model="productForm.sku"
+                placeholder="AG-177F"
+              />
+            </label>
+            <label>
+              <span>ფასი ₾</span>
+              <input
+                v-model="productForm.price"
+                type="number"
+                min="0"
+                step="0.01"
+                placeholder="1700"
+              />
+            </label>
+            <label>
+              <span>ფასდაკლებული ფასი ₾</span>
+              <input
+                v-model="productForm.salePrice"
+                type="number"
+                min="0"
+                step="0.01"
+              />
+            </label>
+            <label>
+              <span>მარაგი</span>
+              <input
+                v-model="productForm.stockQuantity"
+                type="number"
+                min="0"
+                step="1"
+                placeholder=""
+              />
+            </label>
+            <label>
+              <span>ბრენდი</span>
+              <select v-model="productForm.brandId">
+                <option value="">აირჩიე ბრენდი</option>
+                <option
+                  v-for="brand in apiBrands"
+                  :key="brand.id"
+                  :value="brand.id"
+                >
+                  {{ brand.name }}
+                </option>
+              </select>
+            </label>
+            <label v-if="flatCategories.length">
+              <span>კატეგორია</span>
+              <select
+                v-model="productForm.categoryId"
+                @change="selectProductCategory"
+              >
+                <option value="">აირჩიე კატეგორია</option>
+                <option
+                  v-for="cat in flatCategories"
+                  :key="cat.id"
+                  :value="cat.id"
+                >
+                  {{ '— '.repeat(cat.level) }}{{ cat.name }}
+                </option>
+              </select>
+            </label>
+            <label v-else>
+              <span>კატეგორია</span>
+              <input
+                v-model="productForm.categoryNames"
+                placeholder="მოტობლოკები"
+              />
+            </label>
+            <label class="full">
+              <span>ფოტოების ატვირთვა (მაქს. 3)</span>
+              <input
+                type="file"
+                accept="image/*"
+                multiple
+                :disabled="productForm.imagePreviews.length >= 3"
+                @change="setProductImage"
+              />
+            </label>
             <div class="admin-product-photo-list full">
-              <article v-for="(photo, index) in productForm.imagePreviews" :key="photo.url">
-                <img :src="photo.url" alt="პროდუქტის ფოტო" @error="useFallbackImage">
-                <button type="button" @click="removeProductImage(index)">წაშლა</button>
+              <article
+                v-for="(photo, index) in productForm.imagePreviews"
+                :key="photo.url"
+              >
+                <img
+                  :src="photo.url"
+                  alt="პროდუქტის ფოტო"
+                  @error="useFallbackImage"
+                />
+                <button
+                  type="button"
+                  @click="removeProductImage(index)"
+                >
+                  წაშლა
+                </button>
               </article>
               <p v-if="!productForm.imagePreviews.length">ფოტო ჯერ არ არის დამატებული.</p>
             </div>
-            <label class="full"><span>მოკლე აღწერა</span><textarea v-model="productForm.shortDescription" placeholder="მოკლე აღწერა, რომელიც პროდუქტის გვერდზე გამოჩნდება"></textarea></label>
+            <label class="full">
+              <span>მოკლე აღწერა</span>
+              <textarea
+                v-model="productForm.shortDescription"
+                placeholder="მოკლე აღწერა, რომელიც პროდუქტის გვერდზე გამოჩნდება"
+              ></textarea>
+            </label>
           </div>
           <div class="admin-spec-builder">
             <div class="admin-spec-head">
@@ -3520,27 +7013,73 @@ async function placeOrder(method) {
                 <h3>მახასიათებლები</h3>
                 <p>დაამატე მხოლოდ ის ველები, რაც ამ პროდუქტს სჭირდება.</p>
               </div>
-              <button type="button" @click="addSpecification">+ ველი</button>
+              <button
+                type="button"
+                @click="addSpecification"
+              >
+                + ველი
+              </button>
             </div>
             <div class="admin-spec-presets">
-              <button v-for="(_, name) in specificationPresets" :key="name" type="button" @click="applySpecificationPreset(name)">{{ name }}</button>
+              <button
+                v-for="(_, name) in specificationPresets"
+                :key="name"
+                type="button"
+                @click="applySpecificationPreset(name)"
+              >
+                {{ name }}
+              </button>
             </div>
-            <div class="admin-spec-row" v-for="(spec, index) in productForm.specifications" :key="index">
-              <input v-model="spec.key" placeholder="მაგ: სიმძლავრე">
-              <input v-model="spec.value" placeholder="მაგ: 9 ცხ.ძ. / 3600">
-              <button type="button" @click="removeSpecification(index)"><X :size="15" /></button>
+            <div
+              class="admin-spec-row"
+              v-for="(spec, index) in productForm.specifications"
+              :key="index"
+            >
+              <input
+                v-model="spec.key"
+                placeholder="მაგ: სიმძლავრე"
+              />
+              <input
+                v-model="spec.value"
+                placeholder="მაგ: 9 ცხ.ძ. / 3600"
+              />
+              <button
+                type="button"
+                @click="removeSpecification(index)"
+              >
+                <X :size="15" />
+              </button>
             </div>
           </div>
-          <p v-if="productsError" class="admin-form-error">{{ productsError }}</p>
+          <p
+            v-if="productsError"
+            class="admin-form-error"
+          >
+            {{ productsError }}
+          </p>
           <div class="admin-product-form-actions">
-            <button type="button" @click="closeAddProduct">გაუქმება</button>
-            <button type="submit" :disabled="productSaving">{{ productSaving ? 'ინახება...' : (productForm.id ? 'შენახვა' : 'პროდუქტის დამატება') }}</button>
+            <button
+              type="button"
+              @click="closeAddProduct"
+            >
+              გაუქმება
+            </button>
+            <button
+              type="submit"
+              :disabled="productSaving"
+            >
+              {{ productSaving ? 'ინახება...' : (productForm.id ? 'შენახვა' : 'პროდუქტის დამატება') }}
+            </button>
           </div>
         </form>
       </div>
     </transition>
     <transition name="modal-fade">
-      <div v-if="categoryDeleteTarget" class="admin-product-modal" @click.self="cancelCategoryDelete">
+      <div
+        v-if="categoryDeleteTarget"
+        class="admin-product-modal"
+        @click.self="cancelCategoryDelete"
+      >
         <section class="admin-confirm-modal">
           <div class="admin-product-form-head">
             <div>
@@ -3548,17 +7087,37 @@ async function placeOrder(method) {
               <h2>წავშალოთ კატეგორია?</h2>
               <p>{{ categoryDeleteTarget.name }} წაშლის შემდეგ სიიდან გაქრება.</p>
             </div>
-            <button type="button" @click="cancelCategoryDelete"><X :size="18" /></button>
+            <button
+              type="button"
+              @click="cancelCategoryDelete"
+            >
+              <X :size="18" />
+            </button>
           </div>
           <div class="admin-product-form-actions">
-            <button type="button" @click="cancelCategoryDelete">გაუქმება</button>
-            <button type="button" :disabled="categoryDeleting" @click="confirmCategoryDelete">{{ categoryDeleting ? 'იშლება...' : 'წაშლა' }}</button>
+            <button
+              type="button"
+              @click="cancelCategoryDelete"
+            >
+              გაუქმება
+            </button>
+            <button
+              type="button"
+              :disabled="categoryDeleting"
+              @click="confirmCategoryDelete"
+            >
+              {{ categoryDeleting ? 'იშლება...' : 'წაშლა' }}
+            </button>
           </div>
         </section>
       </div>
     </transition>
     <transition name="modal-fade">
-      <div v-if="brandDeleteTarget" class="admin-product-modal" @click.self="cancelBrandDelete">
+      <div
+        v-if="brandDeleteTarget"
+        class="admin-product-modal"
+        @click.self="cancelBrandDelete"
+      >
         <section class="admin-confirm-modal">
           <div class="admin-product-form-head">
             <div>
@@ -3566,16 +7125,41 @@ async function placeOrder(method) {
               <h2>წავშალოთ ბრენდი?</h2>
               <p>{{ brandDeleteTarget.name }} წაშლის შემდეგ carousel-იდანაც გაქრება.</p>
             </div>
-            <button type="button" @click="cancelBrandDelete"><X :size="18" /></button>
+            <button
+              type="button"
+              @click="cancelBrandDelete"
+            >
+              <X :size="18" />
+            </button>
           </div>
           <div class="admin-product-form-actions">
-            <button type="button" @click="cancelBrandDelete">გაუქმება</button>
-            <button type="button" :disabled="brandDeleting" @click="confirmBrandDelete">{{ brandDeleting ? 'იშლება...' : 'წაშლა' }}</button>
+            <button
+              type="button"
+              @click="cancelBrandDelete"
+            >
+              გაუქმება
+            </button>
+            <button
+              type="button"
+              :disabled="brandDeleting"
+              @click="confirmBrandDelete"
+            >
+              {{ brandDeleting ? 'იშლება...' : 'წაშლა' }}
+            </button>
           </div>
         </section>
       </div>
     </transition>
-    <ConfirmModal :open="refundConfirmOpen" title="დავაბრუნოთ თანხა?" :description="`${selectedAdminOrder?.orderNumber} შეკვეთაზე დაბრუნდება ${Number(refundForm.amount).toLocaleString()} ₾.`" cancel-text="არა" :confirm-text="refundSaving ? 'ბრუნდება...' : 'კი, დაბრუნება'" :loading="refundSaving" @cancel="closeRefundConfirmation" @confirm="refundAdminOrder" />
+    <ConfirmModal
+      :open="refundConfirmOpen"
+      title="დავაბრუნოთ თანხა?"
+      :description="`${selectedAdminOrder?.orderNumber} შეკვეთაზე დაბრუნდება ${Number(refundForm.amount).toLocaleString()} ₾.`"
+      cancel-text="არა"
+      :confirm-text="refundSaving ? 'ბრუნდება...' : 'კი, დაბრუნება'"
+      :loading="refundSaving"
+      @cancel="closeRefundConfirmation"
+      @confirm="refundAdminOrder"
+    />
     <PolicyModals
       :terms-policy-open="termsPolicyOpen"
       :terms-policy-loading="termsPolicyLoading"
@@ -3592,11 +7176,109 @@ async function placeOrder(method) {
       @toggle-privacy-expanded="privacyConsentExpanded=!privacyConsentExpanded"
       @accept-privacy="acceptPrivacyConsent"
     />
-    <transition name="toast"><div v-if="adminNotice" class="admin-notice"><span><Check :size="17" /></span>{{ adminNotice }}</div></transition>
-    <transition name="toast"><div v-if="addedToast" class="toast"><span><Check /></span> პროდუქტი დაემატა კალათაში</div></transition>
-    <transition name="lightbox"><div v-if="zoomOpen && selectedProduct" class="image-lightbox" @click.self="zoomOpen=false"><button class="lightbox-close" @click="zoomOpen=false"><X /></button><div class="lightbox-content"><img :src="selectedProductImage" :alt="selectedProduct.name" @error="useFallbackImage"><div><span>{{ selectedProduct.category }}</span><strong>{{ selectedProduct.name }}</strong><small>დააჭირე ფონს დასახურად</small></div></div></div></transition>
-    <div v-if="mobileMenu" class="mobile-drawer"><div class="drawer-head"><span>მენიუ</span><button @click="mobileMenu=false"><X /></button></div><button class="mobile-catalog-toggle" @click="catalogOpen=!catalogOpen"><span>კატეგორიები</span><ChevronDown :class="{rotated:catalogOpen}" /></button><div v-if="catalogOpen" class="mobile-category-list"><button v-for="cat in categoryFilterItems" :key="cat.name" :style="{ paddingLeft: `${8 + cat.level * 12}px` }" @click="chooseCategory(cat.name)">{{ cat.name }}</button></div><a href="#" @click.prevent="openProductsPage('ყველა')">პროდუქცია</a><a href="#" @click.prevent="openOffersPage">შეთავაზებები</a><a href="#" @click.prevent="scrollToSection('service-info')">ჩვენს შესახებ</a><a href="/contact" @click.prevent="scrollToSection('contact')" @click="mobileMenu=false">კონტაქტი</a></div>
-    <div v-if="mobileMenu" class="overlay" @click="mobileMenu=false"></div>
+    <transition name="toast">
+      <div
+        v-if="adminNotice"
+        class="admin-notice"
+      >
+        <span><Check :size="17" /></span>
+        {{ adminNotice }}
+      </div>
+    </transition>
+    <transition name="toast">
+      <div
+        v-if="addedToast"
+        class="toast"
+      >
+        <span><Check /></span>
+        პროდუქტი დაემატა კალათაში
+      </div>
+    </transition>
+    <transition name="lightbox">
+      <div
+        v-if="zoomOpen && selectedProduct"
+        class="image-lightbox"
+        @click.self="zoomOpen=false"
+      >
+        <button
+          class="lightbox-close"
+          @click="zoomOpen=false"
+        >
+          <X />
+        </button>
+        <div class="lightbox-content">
+          <img
+            :src="selectedProductImage"
+            :alt="selectedProduct.name"
+            @error="useFallbackImage"
+          />
+          <div>
+            <span>{{ selectedProduct.category }}</span>
+            <strong>{{ selectedProduct.name }}</strong>
+            <small>დააჭირე ფონს დასახურად</small>
+          </div>
+        </div>
+      </div>
+    </transition>
+    <div
+      v-if="mobileMenu"
+      class="mobile-drawer"
+    >
+      <div class="drawer-head">
+        <span>მენიუ</span>
+        <button @click="mobileMenu=false"><X /></button>
+      </div>
+      <button
+        class="mobile-catalog-toggle"
+        @click="catalogOpen=!catalogOpen"
+      >
+        <span>კატეგორიები</span>
+        <ChevronDown :class="{rotated:catalogOpen}" />
+      </button>
+      <div
+        v-if="catalogOpen"
+        class="mobile-category-list"
+      >
+        <button
+          v-for="cat in categoryFilterItems"
+          :key="cat.name"
+          :style="{ paddingLeft: `${8 + cat.level * 12}px` }"
+          @click="chooseCategory(cat.name)"
+        >
+          {{ cat.name }}
+        </button>
+      </div>
+      <a
+        href="#"
+        @click.prevent="openProductsPage('ყველა')"
+      >
+        პროდუქცია
+      </a>
+      <a
+        href="#"
+        @click.prevent="openOffersPage"
+      >
+        შეთავაზებები
+      </a>
+      <a
+        href="#"
+        @click.prevent="scrollToSection('service-info')"
+      >
+        ჩვენს შესახებ
+      </a>
+      <a
+        href="/contact"
+        @click.prevent="scrollToSection('contact')"
+        @click="mobileMenu=false"
+      >
+        კონტაქტი
+      </a>
+    </div>
+    <div
+      v-if="mobileMenu"
+      class="overlay"
+      @click="mobileMenu=false"
+    ></div>
   </div>
 </template>
 

@@ -44,9 +44,17 @@ const emit = defineEmits(['open'])
       <span>{{ showDate && formatDate ? formatDate(order.createdAt) : order.customerName }}</span>
       <strong>{{ Number(order.total).toLocaleString() }} ₾</strong>
       <span>{{ order.paymentLabel }}</span>
-      <StatusBadge tone="payment" :label="order.paymentStatusLabel" />
+      <StatusBadge
+        tone="payment"
+        :label="order.paymentStatusLabel"
+      />
       <StatusBadge :label="order.status" />
     </button>
   </div>
-  <p v-if="!orders.length && emptyText" class="admin-empty-text">{{ emptyText }}</p>
+  <p
+    v-if="!orders.length && emptyText"
+    class="admin-empty-text"
+  >
+    {{ emptyText }}
+  </p>
 </template>

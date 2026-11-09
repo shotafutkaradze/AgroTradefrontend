@@ -12,5 +12,10 @@ defineProps({
 </script>
 
 <template>
-  <em class="status-badge" :class="`status-badge-${tone}`">{{ label }}</em>
+  <em
+    class="status-badge"
+    :class="`status-badge-${tone}`"
+  >
+    {{ label }}
+  </em>
 </template>
