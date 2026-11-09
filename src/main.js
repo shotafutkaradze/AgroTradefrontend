@@ -10,5 +10,6 @@ import './admin-mobile.css'
 import './lightbox.css'
 import './search.css'
 import './compare.css'
+import './home-redesign.css'
 
 createApp(App).mount('#app')

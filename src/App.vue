@@ -15,6 +15,9 @@ const activeCategory = ref('ყველა')
 const visibleCount = ref(12)
 const search = ref('')
 const searchFocused = ref(false)
+function closeSearchSuggestions() {
+  window.setTimeout(() => { searchFocused.value = false }, 180)
+}
 const cartCount = ref(2)
 const wishlist = ref(new Set([2]))
 const selectedProduct = ref(null)
@@ -2941,13 +2944,13 @@ async function placeOrder(method) {
     <div class="announcement"><span><Zap :size="15" /> უფასო მიწოდება თბილისში 300₾-დან</span><span class="announcement-right">საგარანტიო მომსახურება • ოფიციალური პროდუქცია</span></div>
     <header>
       <div class="header-main wrap">
-        <button class="icon-btn mobile-only" @click="mobileMenu = true"><Menu /></button>
+        <button class="icon-btn mobile-only" aria-label="მენიუს გახსნა" @click="mobileMenu = true"><Menu /></button>
         <a class="logo" href="#" @click.prevent="goHome"><span class="logo-mark brand-logo-mark"><img src="/agrotrade_logo.png" alt="Agro Trade"></span><span>AGRO<span>TRADE</span><small>ტექნიკა, რომელიც მუშაობს</small></span></a>
-        <div class="search-box" @focusin="searchFocused=true" @focusout="setTimeout(()=>searchFocused=false,180)"><Search :size="20" /><input v-model="search" @keydown.enter="submitSearch" placeholder="მოძებნე პროდუქტი, ბრენდი ან კატეგორია..." /><button v-if="search" class="search-clear" @click="search=''">×</button><kbd>Enter</kbd><div v-if="searchFocused && search.length >= 2" class="search-dropdown"><div class="search-label"><span>ძიების შედეგები</span><b>{{ allProducts.filter(p => p.name.toLowerCase().includes(search.toLowerCase()) || p.category.toLowerCase().includes(search.toLowerCase())).length }} პროდუქტი</b></div><button v-for="product in searchResults" :key="product.id" @click="openSearchProduct(product)"><img :src="product.image"><span><small>{{product.category}}</small><strong>{{product.name}}</strong></span><b>{{product.price.toLocaleString()}} ₾</b><ChevronRight :size="16" /></button><div v-if="!searchResults.length" class="search-empty"><Search :size="22" /><span>„{{search}}“ ვერ მოიძებნა</span></div><button v-else class="all-results" @click="submitSearch">ყველა შედეგის ნახვა <ArrowRight :size="16" /></button></div></div>
+        <div class="search-box" @focusin="searchFocused=true" @focusout="closeSearchSuggestions"><Search :size="20" /><input v-model="search" aria-label="პროდუქტის ძებნა" @keydown.enter="submitSearch" placeholder="მოძებნე პროდუქტი, ბრენდი ან კატეგორია..." /><button v-if="search" class="search-clear" aria-label="ძიების გასუფთავება" @click="search=''">×</button><button class="header-search-submit" aria-label="ძებნა" @click="submitSearch"><Search :size="20" /></button><div v-if="searchFocused && search.length >= 2" class="search-dropdown"><div class="search-label"><span>ძიების შედეგები</span><b>{{ allProducts.filter(p => p.name.toLowerCase().includes(search.toLowerCase()) || p.category.toLowerCase().includes(search.toLowerCase())).length }} პროდუქტი</b></div><button v-for="product in searchResults" :key="product.id" @click="openSearchProduct(product)"><img :src="product.image"><span><small>{{product.category}}</small><strong>{{product.name}}</strong></span><b>{{product.price.toLocaleString()}} ₾</b><ChevronRight :size="16" /></button><div v-if="!searchResults.length" class="search-empty"><Search :size="22" /><span>„{{search}}“ ვერ მოიძებნა</span></div><button v-else class="all-results" @click="submitSearch">ყველა შედეგის ნახვა <ArrowRight :size="16" /></button></div></div>
         <div class="header-actions">
           <a class="phone" href="tel:+995598850503"><Phone :size="19" /><span><small>დაგვიკავშირდი</small>+995 598 850 503</span></a>
           <button class="icon-btn account-button" :title="currentUser ? `${currentUser.firstName} • ${currentUser.role}` : 'შესვლა / რეგისტრაცია'" @click="handleAccountClick"><CircleUserRound /><small v-if="currentUser">{{ currentUser.role }}</small></button>
-          <button class="icon-btn cart-button" @click="openCart"><ShoppingBag /><b>{{ cartItems.reduce((sum,item)=>sum+item.qty,0) }}</b></button>
+          <button class="icon-btn cart-button" aria-label="კალათა" @click="openCart"><ShoppingBag /><b>{{ cartItems.reduce((sum,item)=>sum+item.qty,0) }}</b></button>
         </div>
       </div>
       <nav class="wrap desktop-nav">
@@ -2984,24 +2987,24 @@ async function placeOrder(method) {
       </transition>
     </header>
 
-    <main v-if="!paymentResultContent && !selectedProduct && !productsPage && !cartPage && !checkoutStep && !adminPage && !accountPage">
-      <section class="hero wrap">
-        <div class="hero-content">
-          <span class="eyebrow"><span></span> ახალი სეზონის შეთავაზებები</span>
-          <h1>ძლიერი ტექნიკა.<br><em>მარტივი არჩევანი.</em></h1>
-          <p>ყველაფერი შენი მეურნეობისთვის — სანდო ბრენდები, პროფესიონალური კონსულტაცია და სწრაფი მიწოდება.</p>
-          <div class="hero-actions"><a class="primary-btn" href="#" @click.prevent="openProductsPage('ყველა')">პროდუქციის ნახვა <ArrowRight :size="19" /></a>
-            <!-- <button class="play-link"><span>▶</span> როგორ შევარჩიოთ?</button> -->
-          </div>
-          <div class="hero-stats"><div><strong>{{ companyYearsOnMarket }}+</strong><span>წელი ბაზარზე</span></div><div><strong>{{ categories.length.toLocaleString() }}</strong><span>კატეგორია</span></div><div><strong>{{ allProducts.length.toLocaleString() }}</strong><span>პროდუქტი</span></div></div>
-        </div>
+    <main v-if="!paymentResultContent && !selectedProduct && !productsPage && !cartPage && !checkoutStep && !adminPage && !accountPage" class="home-page">
+      <section class="hero wrap" aria-label="ტექნიკა თქვენი მეურნეობისთვის">
         <div class="hero-visual">
-          <div class="hero-blob"></div>
-          <img v-if="heroOfferProduct" :src="heroOfferProduct.image" :alt="heroOfferProduct.name" @error="useFallbackImage" />
-          <img v-else src="/agrotrade_logo.png" alt="Agro Trade" />
-          <button v-if="hasHeroOffer" class="floating-card price-card hero-offer-card" @click="openProductPage(heroOfferProduct)"><small>{{ heroOfferLabel }} — {{ discountPercent(heroOfferProduct) }}%</small><strong>{{ heroOfferProduct.price.toLocaleString() }} ₾</strong><span>{{ heroOfferProduct.oldPrice.toLocaleString() }} ₾</span></button>
-          <div v-if="heroOfferProducts.length > 1" class="hero-offer-dots">
-            <button v-for="(product, index) in heroOfferProducts" :key="product.id || product.name" :class="{active:index===heroOfferIndex}" @click="setHeroOffer(index)" :aria-label="`${product.name} ჩვენება`"></button>
+          <button v-if="heroOfferProduct" class="hero-product-visual" :aria-label="`${heroOfferProduct.name} — შეთავაზების ნახვა`" @click="openProductPage(heroOfferProduct)">
+            <img :key="heroOfferProduct.id" :src="heroOfferProduct.image" :alt="heroOfferProduct.name" fetchpriority="high" decoding="async" @error="useFallbackImage" />
+          </button>
+          <img v-else :src="publicAssetUrl('category-images/traqtorebi.jpg')" alt="აგროტექნიკა" fetchpriority="high" decoding="async" />
+        </div>
+        <div class="hero-content">
+          <span class="eyebrow"><span></span> AGROTRADE · შენი მეურნეობის პარტნიორი</span>
+          <h1>ტექნიკა, რომელიც<br><em>შენს საქმეს წინ წევს.</em></h1>
+          <p>სანდო აგროტექნიკა და პროფესიონალური რჩევა — შენი მეურნეობის ყოველი ახალი დღისთვის.</p>
+          <div class="hero-actions"><a class="primary-btn" href="#" @click.prevent="openProductsPage('ყველა')">პროდუქციის ნახვა <ArrowRight :size="19" /></a></div>
+        </div>
+        <div v-if="heroOfferProduct" class="hero-slide-caption">
+          <button class="hero-slide-product" @click="openProductPage(heroOfferProduct)"><span>−{{ discountPercent(heroOfferProduct) }}%</span>{{ heroOfferProduct.name }} <ArrowRight :size="16" /></button>
+          <div v-if="heroOfferProducts.length > 1" class="hero-slide-dots" aria-label="შეთავაზების არჩევა">
+            <button v-for="(product, index) in heroOfferProducts" :key="product.id" :class="{active:index===heroOfferIndex}" :aria-label="`${product.name} ჩვენება`" :aria-pressed="index===heroOfferIndex" @click="setHeroOffer(index)"></button>
           </div>
         </div>
       </section>
@@ -3013,13 +3016,11 @@ async function placeOrder(method) {
         <div><Phone /><span><strong>პროფესიონალური რჩევა</strong><small>დაგეხმარებით არჩევაში</small></span></div>
       </section>
 
-      <section v-if="brands.length" class="brand-strip wrap" aria-label="ბრენდები"><span>ბრენდები, რომლებსაც ვენდობით</span><div class="brand-marquee"><div><b v-for="(brand,index) in [...brands, ...brands]" :key="brand + index">{{ brand }}</b></div></div></section>
-
       <section class="section wrap" id="categories">
         <div class="section-head"><div><span class="eyebrow">პოპულარული არჩევანი</span><h2>იპოვე კატეგორიის მიხედვით</h2></div><a href="#" @click.prevent="openProductsPage('ყველა')">ყველა კატეგორია <ArrowRight :size="18" /></a></div>
         <div v-if="categories.length" class="category-grid">
-          <article v-for="category in categories" :key="category.name" @click="openProductsPage(category.name)">
-            <img :src="category.image" :alt="category.name" />
+          <article v-for="category in categories" :key="category.name" tabindex="0" role="link" @keydown.enter="openProductsPage(category.name)" @keydown.space.prevent="openProductsPage(category.name)" @click="openProductsPage(category.name)">
+            <img :src="category.image" :alt="category.name" loading="lazy" />
             <div><small>{{ category.count }} პროდუქტი</small><h3>{{ category.name }}</h3><span>ნახვა <ArrowRight :size="16" /></span></div>
           </article>
         </div>
@@ -3029,15 +3030,32 @@ async function placeOrder(method) {
         <div class="section-head"><div><span class="eyebrow">ხშირად ყიდულობენ</span><h2>ყველაზე მოთხოვნადი ტექნიკა</h2><small class="result-count">სწრაფი არჩევანი სეზონური სამუშაოებისთვის</small></div><a href="#" @click.prevent="openProductsPage('ყველა')">სრული კატალოგი <ArrowRight :size="18" /></a></div>
         <div v-if="bestSellerProducts.length" class="home-product-grid">
           <article v-for="product in bestSellerProducts" :key="product.id" class="home-product-card">
-            <div class="home-product-media" @click="openProductPage(product)"><span class="badge" :class="{ out: !isInStock(product) }">{{ productBadge(product) }}</span><img :src="product.image" :alt="product.name"></div>
+            <div class="home-product-media"><span v-if="discountPercent(product) > 0" class="badge">−{{ discountPercent(product) }}%</span><button class="home-product-open" :aria-label="product.name" @click="openProductPage(product)"><img :src="product.image" :alt="product.name" loading="lazy" @error="useFallbackImage"></button><button class="home-wish" :class="{active: wishlist.has(product.id)}" :aria-pressed="wishlist.has(product.id)" :aria-label="`${product.name} — სურვილების სიაში`" @click="toggleWishlist(product.id)"><Heart :size="18" /></button></div>
             <div class="home-product-info">
               <small>{{ product.category }}</small>
-              <h3 @click="openProductPage(product)">{{ product.name }}</h3>
-              <div class="home-product-bottom"><strong>{{ product.price.toLocaleString() }} ₾</strong><button :disabled="!isInStock(product)" @click="addToCart(product)"><ShoppingBag :size="18" /> {{ isInStock(product) ? 'დამატება' : 'არ არის' }}</button></div>
+              <h3><button @click="openProductPage(product)">{{ product.name }}</button></h3>
+              <p class="home-stock" :class="{out: !isInStock(product)}"><span></span>{{ isInStock(product) ? 'მარაგშია' : 'არ არის მარაგში' }}</p>
+              <div class="home-product-bottom"><div><del v-if="discountPercent(product) > 0">{{ product.oldPrice.toLocaleString() }} ₾</del><strong>{{ product.price.toLocaleString() }} ₾</strong></div><button :disabled="!isInStock(product)" :aria-label="`${product.name} — კალათაში დამატება`" @click="addToCart(product)"><ShoppingBag :size="18" /> {{ isInStock(product) ? 'დამატება' : 'არ არის' }}</button></div>
             </div>
           </article>
         </div>
       </section>
+
+      <section v-if="heroOfferProducts.length" class="home-offers wrap" id="offers">
+        <div class="section-head"><div><span class="eyebrow">მეტი შესაძლებლობა, უკეთესი ფასი</span><h2>სპეციალური შეთავაზებები</h2></div><a href="#" @click.prevent="openOffersPage">ყველა შეთავაზება <ArrowRight :size="18" /></a></div>
+        <div class="home-offer-grid">
+          <article v-for="product in heroOfferProducts" :key="product.id" class="home-offer-card">
+            <div><span class="offer-discount">−{{ discountPercent(product) }}%</span><small>{{ product.category }}</small><h3><button @click="openProductPage(product)">{{ product.name }}</button></h3><div class="offer-price"><strong>{{ product.price.toLocaleString() }} ₾</strong><del>{{ product.oldPrice.toLocaleString() }} ₾</del></div><button class="offer-link" @click="openProductPage(product)">შეთავაზების ნახვა <ArrowRight :size="17" /></button></div>
+            <button class="offer-image" :aria-label="product.name" @click="openProductPage(product)"><img :src="product.image" :alt="product.name" loading="lazy" @error="useFallbackImage" /></button>
+          </article>
+        </div>
+      </section>
+
+      <section v-if="brands.length" class="brand-strip wrap" aria-label="ბრენდები"><span>ბრენდები, რომლებსაც ვენდობით</span><div class="brand-marquee"><div><b v-for="brand in brands" :key="brand">{{ brand }}</b></div></div></section>
+
+
+
+      <div class="home-metrics wrap" aria-label="Agrotrade რიცხვებში"><div><strong>{{ companyYearsOnMarket }}+</strong><span>წელი ბაზარზე</span></div><div><strong>{{ categories.length.toLocaleString() }}</strong><span>კატეგორია</span></div><div><strong>{{ allProducts.length.toLocaleString() }}</strong><span>პროდუქტი კატალოგში</span></div></div>
 
       <section class="consult-cta wrap">
         <div>
@@ -3074,8 +3092,6 @@ async function placeOrder(method) {
           <article class="guide-small guide-garden"><div><span>მოვლილი გარემო</span><h3>ბაღის მოვლა</h3><button @click="openProductsPage('ბაღის ტექნიკა')">ტექნიკის ნახვა <ChevronRight :size="16" /></button></div></article>
         </div>
       </section>
-
-      <section class="promo wrap" id="offers"><div><span class="eyebrow light">შეზღუდული შეთავაზება</span><h2>მოამზადე მეურნეობა<br>ახალი სეზონისთვის</h2><p>არჩეულ ბაღის ტექნიკაზე ფასდაკლება 20%-მდე.</p><button @click="openOffersPage">შეთავაზებების ნახვა <ArrowRight :size="18" /></button></div><div class="promo-number"><small>ფასდაკლება</small><strong>20<sup>%</sup></strong><span>მდე</span></div></section>
 
       <section class="story-section about-section" id="service-info"><div class="wrap about-content"><div class="about-intro"><span class="eyebrow">თქვენი პარტნიორი სოფლის მეურნეობაში</span><h2>ჩვენ შესახებ</h2><p>„აგრო თრეიდი“ 2019 წლიდან აწვდის ქართულ ბაზარს სასოფლო-სამეურნეო ტექნიკას, სათადარიგო ნაწილებსა და პრაქტიკულ კონსულტაციას. ვარჩევთ ტექნიკას ისე, რომ მოერგოს რეალურ სამუშაოს, ბიუჯეტს და სეზონს.</p></div><div class="about-highlight"><strong>{{ companyYearsOnMarket }}+</strong><span>წელი ბაზარზე</span></div><div class="about-cards"><article><h3>რას გთავაზობთ</h3><p>მოტობლოკები, კულტივატორები, ტრაქტორები, ბაღის ტექნიკა, სათიბები, სათადარიგო ნაწილები და სერვისი.</p></article><article><h3>რატომ ჩვენ</h3><p>გამოცდილი გუნდი, სანდო ბრენდები, ხელმისაწვდომი პირობები და მხარდაჭერა შეძენის შემდეგაც.</p></article><article><h3>ფილიალები</h3><p>თბილისი — წერეთლის გამზ. N147<br>ზესტაფონი — რუსთაველის ქ. N60<br>ოკამი — მე-40 კმ</p></article></div><div v-if="brands.length" class="about-brands"><span>ბრენდები</span><p>{{ brands.join(', ') }}</p></div></div></section>
 
