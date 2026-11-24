@@ -200,6 +200,8 @@ const adminNotice = ref('')
 let adminNoticeTimer = null
 const authOpen = ref(false)
 const authMode = ref('login')
+const passwordResetToken = ref('')
+const authMessage = ref('')
 const authSaving = ref(false)
 const authError = ref('')
 const authStorageKey = 'agrotradeUser'
@@ -1305,12 +1307,18 @@ watch(canManageUsers, allowed => {
 function openAuth(mode = 'login') {
   authMode.value = mode
   authError.value = ''
+  authMessage.value = ''
+  authForm.value.password = ''
+  authForm.value.confirmPassword = ''
   authOpen.value = true
 }
 
 function closeAuth() {
   authOpen.value = false
   authError.value = ''
+  passwordResetToken.value = ''
+  authForm.value.password = ''
+  authForm.value.confirmPassword = ''
 }
 
 function syncProfileForm() {
@@ -1441,6 +1449,10 @@ function resetAuthForm() {
 
 async function submitAuth() {
   if (authSaving.value) return
+  if (['forgot', 'reset'].includes(authMode.value)) {
+    await submitPasswordRecovery()
+    return
+  }
 
   authSaving.value = true
   authError.value = ''
@@ -1498,6 +1510,58 @@ async function submitAuth() {
   } finally {
     authSaving.value = false
   }
+}
+
+async function submitPasswordRecovery() {
+  const resetting = authMode.value === 'reset'
+  authError.value = ''
+  authMessage.value = ''
+
+  if (resetting && authForm.value.password !== authForm.value.confirmPassword) {
+    authError.value = 'პაროლები ერთმანეთს არ ემთხვევა.'
+    return
+  }
+
+  authSaving.value = true
+  try {
+    const endpoint = resetting ? 'reset-password' : 'forgot-password'
+    const payload = resetting
+      ? { token: passwordResetToken.value, password: authForm.value.password }
+      : { email: authForm.value.email }
+    const response = await fetch(`${apiBaseUrl}/api/auth/${endpoint}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    })
+    if (response.status === 429) {
+      authError.value = 'ბევრი მცდელობაა. რამდენიმე წუთში სცადე თავიდან.'
+    } else if (resetting && response.status === 400) {
+      authError.value = 'ბმული არასწორია ან ვადა გაუვიდა. მოითხოვე ახალი ბმული.'
+    } else if (!response.ok) {
+      throw new Error('Password recovery request failed')
+    } else if (resetting) {
+      passwordResetToken.value = ''
+      openAuth('login')
+      authMessage.value = 'პაროლი შეიცვალა. შედი ახალი პაროლით.'
+    } else {
+      authMessage.value = 'თუ მითითებული ელფოსტა დადასტურებულია და ანგარიში აქტიურია, აღდგენის ბმულს მიიღებ.'
+    }
+  } catch {
+    authError.value = 'მოთხოვნა ვერ შესრულდა. სცადე თავიდან.'
+  } finally {
+    authSaving.value = false
+  }
+}
+
+function openPasswordResetFromUrl() {
+  const url = new URL(window.location.href)
+  const token = url.searchParams.get('resetPassword')
+  if (!token) return
+
+  url.searchParams.delete('resetPassword')
+  window.history.replaceState(window.history.state, '', url)
+  passwordResetToken.value = token
+  openAuth('reset')
 }
 
 async function verifyEmailFromUrl() {
@@ -2453,6 +2517,7 @@ function nextHeroOffer() {
 
 onMounted(async () => {
   privacyConsentOpen.value = !hasCookie(privacyConsentCookie)
+  openPasswordResetFromUrl()
   verifyEmailFromUrl()
   scheduleAutoLogout()
   const initialPageState = pageFromUrl(window.location.href, appBaseUrl)
@@ -5908,6 +5973,7 @@ async function placeOrder(method) {
                 </small>
               </div>
               <span>{{ user.email }}</span>
+              <span>{{ user.isEmailVerified ? 'ელფოსტა დადასტურებულია' : 'ელფოსტა დაუდასტურებელია' }}</span>
               <span>{{ user.phone }}</span>
               <label
                 v-if="currentUser?.role === 'admin'"
@@ -6706,7 +6772,7 @@ async function placeOrder(method) {
           <div class="admin-product-form-head">
             <div>
               <small>ანგარიში</small>
-              <h2>{{ authMode === 'login' ? 'ავტორიზაცია' : 'რეგისტრაცია' }}</h2>
+              <h2>{{ { login: 'ავტორიზაცია', register: 'რეგისტრაცია', forgot: 'პაროლის აღდგენა', reset: 'ახალი პაროლი' }[authMode] }}</h2>
             </div>
             <button
               type="button"
@@ -6715,18 +6781,18 @@ async function placeOrder(method) {
               <X :size="18" />
             </button>
           </div>
-          <div class="auth-tabs">
+          <div v-if="authMode === 'login' || authMode === 'register'" class="auth-tabs">
             <button
               type="button"
               :class="{active:authMode==='login'}"
-              @click="authMode='login'; authError=''"
+              @click="openAuth('login')"
             >
               შესვლა
             </button>
             <button
               type="button"
               :class="{active:authMode==='register'}"
-              @click="authMode='register'; authError=''"
+              @click="openAuth('register')"
             >
               რეგისტრაცია
             </button>
@@ -6757,7 +6823,7 @@ async function placeOrder(method) {
                 placeholder="+995 5XX XX XX XX"
               />
             </label>
-            <label class="full">
+            <label v-if="authMode !== 'reset'" class="full">
               <span>ელფოსტა</span>
               <input
                 v-model="authForm.email"
@@ -6765,17 +6831,19 @@ async function placeOrder(method) {
                 required
               />
             </label>
-            <label class="full">
-              <span>პაროლი</span>
+            <label v-if="authMode !== 'forgot'" class="full">
+              <span>{{ authMode === 'reset' ? 'ახალი პაროლი' : 'პაროლი' }}</span>
               <input
                 v-model="authForm.password"
                 type="password"
                 required
                 minlength="6"
+                :maxlength="authMode === 'reset' ? 128 : undefined"
+                :autocomplete="authMode === 'login' ? 'current-password' : 'new-password'"
               />
             </label>
             <label
-              v-if="authMode==='register'"
+              v-if="authMode === 'register' || authMode === 'reset'"
               class="full"
             >
               <span>გაიმეორე პაროლი</span>
@@ -6784,9 +6852,21 @@ async function placeOrder(method) {
                 type="password"
                 required
                 minlength="6"
+                :maxlength="authMode === 'reset' ? 128 : undefined"
+                autocomplete="new-password"
               />
             </label>
           </div>
+          <div v-if="authMode !== 'register'" class="auth-tabs">
+            <button
+              type="button"
+              :disabled="authSaving"
+              @click="openAuth(authMode === 'forgot' ? 'login' : 'forgot')"
+            >
+              {{ { login: 'დაგავიწყდა პაროლი?', forgot: 'შესვლაზე დაბრუნება', reset: 'ახალი ბმულის მოთხოვნა' }[authMode] }}
+            </button>
+          </div>
+          <p v-if="authMessage" role="status">{{ authMessage }}</p>
           <p
             v-if="authError"
             class="admin-form-error"
@@ -6804,7 +6884,7 @@ async function placeOrder(method) {
               type="submit"
               :disabled="authSaving"
             >
-              {{ authSaving ? 'იტვირთება...' : (authMode === 'login' ? 'შესვლა' : 'რეგისტრაცია') }}
+              {{ authSaving ? 'იტვირთება...' : { login: 'შესვლა', register: 'რეგისტრაცია', forgot: 'ბმულის გაგზავნა', reset: 'პაროლის შეცვლა' }[authMode] }}
             </button>
           </div>
         </form>
