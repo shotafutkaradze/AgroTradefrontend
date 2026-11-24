@@ -1,7 +1,7 @@
 <script setup>
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import {
-  ArrowLeft, ArrowRight, Check, ChevronDown, ChevronRight, CircleUserRound, CreditCard,
+  ArrowLeft, ArrowRight, Check, ChevronDown, ChevronRight, ChevronUp, CircleUserRound, CreditCard, GripVertical,
   Clock3, Heart, Leaf, MapPin, Menu, Minus, PackageCheck, Pencil, Phone, Plus,
   Scale, Search, ShieldCheck, ShoppingBag, SlidersHorizontal, Trash2, Truck, X, Zap
 } from 'lucide-vue-next'
@@ -594,8 +594,8 @@ const adminNavItems = computed(() => [
   { id: 'categories', label: '◇ კატეგორიები', count: flatCategories.value.length },
   { id: 'brands', label: '◈ ბრენდები', count: apiBrands.value.length },
   { id: 'discounts', label: '％ ფასდაკლებები' },
-  { id: 'stock', label: '▧ მარაგები' },
-  { id: 'settings', label: '⚙ პარამეტრები' }
+  { id: 'stock', label: '▧ მარაგები' }
+  // { id: 'settings', label: '⚙ პარამეტრები' }
 ])
 const adminTabTitle = computed(() => ({
   overview: 'მიმოხილვა',
@@ -606,8 +606,8 @@ const adminTabTitle = computed(() => ({
   categories: 'კატეგორიები',
   brands: 'ბრენდები',
   discounts: 'ფასდაკლებები',
-  stock: 'მარაგები',
-  settings: 'პარამეტრები'
+  stock: 'მარაგები'
+  // settings: 'პარამეტრები'
 })[adminTab.value])
 const orderTableLabels = {
   order: 'შეკვეთა',
@@ -1976,6 +1976,28 @@ function useFallbackImage(event) {
   if (event.target.src !== productImageFallback) {
     event.target.src = productImageFallback
   }
+}
+
+const draggedSpecification = ref(null)
+
+function moveSpecification(from, to) {
+  const specs = productForm.value.specifications
+  const index = specs.indexOf(from)
+  if (index < 0 || to < 0 || to >= specs.length || index === to) return
+
+  specs.splice(index, 1)
+  specs.splice(to, 0, from)
+}
+
+function startSpecificationDrag(event, spec) {
+  draggedSpecification.value = spec
+  event.dataTransfer.effectAllowed = 'move'
+  event.dataTransfer.setData('text/plain', '')
+}
+
+function dropSpecification(index) {
+  moveSpecification(draggedSpecification.value, index)
+  draggedSpecification.value = null
 }
 
 function addSpecification() {
@@ -7034,7 +7056,39 @@ async function placeOrder(method) {
               class="admin-spec-row"
               v-for="(spec, index) in productForm.specifications"
               :key="index"
+              @dragover="draggedSpecification && $event.preventDefault()"
+              @drop.prevent="dropSpecification(index)"
             >
+              <div class="admin-spec-order">
+                <div
+                  v-if="productForm.specifications.length > 1"
+                  class="admin-spec-grip"
+                  draggable="true"
+                  title="გადაათრიე რიგის შესაცვლელად"
+                  @dragstart="startSpecificationDrag($event, spec)"
+                  @dragend="draggedSpecification = null"
+                >
+                  <GripVertical :size="16" aria-hidden="true" />
+                </div>
+                <div class="admin-spec-arrows">
+                  <button
+                    type="button"
+                    :aria-label="`მე-${index + 1} რიგის ზემოთ გადატანა`"
+                    :disabled="index === 0"
+                    @click="moveSpecification(spec, index - 1)"
+                  >
+                    <ChevronUp :size="14" />
+                  </button>
+                  <button
+                    type="button"
+                    :aria-label="`მე-${index + 1} რიგის ქვემოთ გადატანა`"
+                    :disabled="index === productForm.specifications.length - 1"
+                    @click="moveSpecification(spec, index + 1)"
+                  >
+                    <ChevronDown :size="14" />
+                  </button>
+                </div>
+              </div>
               <input
                 v-model="spec.key"
                 placeholder="მაგ: სიმძლავრე"

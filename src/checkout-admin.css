@@ -311,3 +311,39 @@
 .payment-result-pending>small{color:#92400e}
 .payment-result-success>span{background:#dcfce7;color:#15803d}
 .payment-result-pending .primary-btn:disabled{opacity:.65;cursor:wait}
+.admin-spec-builder .admin-spec-row {
+  grid-template-columns: auto minmax(0, 1fr) minmax(0, 1fr) 36px;
+}
+
+.admin-spec-order {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.admin-spec-grip {
+  display: grid;
+  place-items: center;
+  color: #587066;
+  cursor: grab;
+}
+
+.admin-spec-grip:active {
+  cursor: grabbing;
+}
+
+.admin-spec-arrows {
+  display: grid;
+  gap: 2px;
+}
+
+.admin-spec-arrows button {
+  width: 24px;
+  height: 18px;
+  padding: 0;
+  border-radius: 5px;
+}
+
+.admin-spec-arrows button:disabled {
+  opacity: .35;
+}
