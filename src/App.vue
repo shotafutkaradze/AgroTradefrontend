@@ -1,12 +1,13 @@
 <script setup>
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import {
-  ArrowLeft, ArrowRight, Check, ChevronDown, ChevronRight, ChevronUp, CircleUserRound, CreditCard, GripVertical,
+  ArrowLeft, ArrowRight, Check, ChevronDown, ChevronRight, ChevronUp, CircleUserRound, Copy, CreditCard, GripVertical,
   Clock3, Heart, Leaf, MapPin, Menu, Minus, PackageCheck, Pencil, Phone, Plus,
   Scale, Search, ShieldCheck, ShoppingBag, SlidersHorizontal, Trash2, Truck, X, Zap
 } from 'lucide-vue-next'
 import StatusBadge from './components/StatusBadge.vue'
 import ConfirmModal from './components/ConfirmModal.vue'
+import ExistingPhotoPicker from './components/ExistingPhotoPicker.vue'
 import OrderTable from './components/OrderTable.vue'
 import PolicyModals from './components/policies/PolicyModals.vue'
 import { pageUrl, pageFromUrl } from './services/navigation.js'
@@ -212,6 +213,7 @@ const heroOfferIndex = ref(0)
 let authLogoutTimer = null
 let heroOfferTimer = null
 const currentUser = ref(readStoredUser())
+const canManageUsers = computed(() => currentUser.value?.role === 'admin')
 syncProfileForm()
 const authForm = ref({
   firstName: '',
@@ -259,6 +261,20 @@ const categories = computed(() => {
   }))
 })
 const flatCategories = computed(() => flattenCategories(apiCategories.value))
+const existingPhotos = computed(() => {
+  const photos = new Map()
+  const addPhoto = (url, name) => {
+    if (!url) return
+    if (!photos.has(url)) photos.set(url, new Set())
+    photos.get(url).add(name)
+  }
+
+  apiProducts.value.forEach(product => {
+    product.imageUrls.forEach(url => addPhoto(url, product.name))
+  })
+  flatCategories.value.forEach(category => addPhoto(category.imageUrl, category.name))
+  return Array.from(photos, ([url, names]) => ({ url, names: [...names] }))
+})
 const catalogCategories = computed(() => {
   return apiCategories.value
 })
@@ -553,8 +569,10 @@ const selectedProductImage = computed(() => {
   return selectedProductImages.value[selectedProductImageIndex.value] || selectedProduct.value?.image || productImageFallback
 })
 const selectedProductDescription = computed(() => {
-  return selectedProduct.value?.description?.trim()
-    || 'ძლიერი და საიმედო ტექნიკა ყოველდღიური სამუშაოებისთვის. ეკონომიური ძრავი, გამძლე კონსტრუქცია და მარტივი მართვა.'
+  const description = selectedProduct.value?.description
+  return description?.trim()
+    ? description
+    : 'ძლიერი და საიმედო ტექნიკა ყოველდღიური სამუშაოებისთვის. ეკონომიური ძრავი, გამძლე კონსტრუქცია და მარტივი მართვა.'
 })
 
 function formatMoney(value) {
@@ -596,7 +614,7 @@ const adminNavItems = computed(() => [
   { id: 'discounts', label: '％ ფასდაკლებები' },
   { id: 'stock', label: '▧ მარაგები' }
   // { id: 'settings', label: '⚙ პარამეტრები' }
-])
+].filter(item => item.id !== 'users' || canManageUsers.value))
 const adminTabTitle = computed(() => ({
   overview: 'მიმოხილვა',
   products: 'პროდუქტები',
@@ -1098,13 +1116,16 @@ watch([orderReportPeriod, orderReportFrom, orderReportTo], () => {
 })
 
 async function loadUsers() {
+  if (!canManageUsers.value) return
+
   usersLoading.value = true
   userError.value = ''
 
   try {
     const response = await fetch(`${apiBaseUrl}/api/auth`, { headers: authHeaders() })
     if (!response.ok) throw new Error('users request failed')
-    apiUsers.value = await response.json()
+    const users = await response.json()
+    if (canManageUsers.value) apiUsers.value = users
   } catch {
     apiUsers.value = []
     userError.value = 'მომხმარებლების წამოღება ვერ მოხერხდა'
@@ -1266,11 +1287,20 @@ async function loadActivityLogs() {
 }
 
 function selectAdminTab(tab) {
+  if (tab === 'users' && !canManageUsers.value) return
+
   adminTab.value = tab
   if (tab === 'orders') loadOrders()
   if (tab === 'users') loadUsers()
   if (tab === 'logs') loadActivityLogs()
 }
+
+watch(canManageUsers, allowed => {
+  if (allowed) return
+
+  apiUsers.value = []
+  if (adminTab.value === 'users') adminTab.value = 'overview'
+})
 
 function openAuth(mode = 'login') {
   authMode.value = mode
@@ -1768,9 +1798,9 @@ function openAddProduct() {
   showAddProduct.value = true
 }
 
-function editProduct(product) {
+function editProduct(product, { duplicate = false } = {}) {
   productsError.value = ''
-  if (!product.backendId) {
+  if (!duplicate && !product.backendId) {
     showAdminNotice('რედაქტირება ხელმისაწვდომია ბაზაში დამატებული პროდუქტებისთვის')
     return
   }
@@ -1778,21 +1808,21 @@ function editProduct(product) {
   const specs = parseSpecifications(product.specificationsJson)
   const imageUrls = product.imageUrls || parseProductImageUrls(product.imageUrl)
   productForm.value = {
-    id: product.backendId,
+    id: duplicate ? null : product.backendId,
     name: product.name || '',
-    sku: product.sku || '',
+    sku: duplicate ? '' : product.sku || '',
     price: product.oldPrice || product.price || '',
     regularPrice: '',
-    salePrice: '',
-    stockQuantity: product.stock || '',
+    salePrice: duplicate && product.oldPrice ? product.price : '',
+    stockQuantity: duplicate ? '' : product.stock || '',
     brandId: product.brandId || '',
     categoryId: product.categoryId || '',
     categoryNames: product.category || '',
     imageUrl: '',
-    imageUrls,
+    imageUrls: [...imageUrls],
     imageFiles: [],
     imagePreviews: imageUrls.map(url => ({ url, existing: true })),
-    shortDescription: product.shortDescription || '',
+    shortDescription: product.shortDescription || (duplicate ? product.description || '' : ''),
     specifications: specs.length ? specs : [{ key: '', value: '' }]
   }
   showAddProduct.value = true
@@ -1963,6 +1993,14 @@ function removeProductImage(index) {
   productForm.value.imagePreviews.splice(index, 1)
 }
 
+function selectExistingProductPhoto(url) {
+  const form = productForm.value
+  if (form.imagePreviews.length >= 3 || form.imageUrls.includes(url)) return
+
+  form.imagePreviews.splice(form.imageUrls.length, 0, { url, existing: true })
+  form.imageUrls.push(url)
+}
+
 function parseProductImageUrls(value) {
   if (!value) return []
   return String(value)
@@ -2052,6 +2090,12 @@ function setCategoryImage(event) {
   const file = event.target.files?.[0]
   if (!file) return
   categoryForm.value.imageFile = file
+  event.target.value = ''
+}
+
+function selectExistingCategoryPhoto(url) {
+  categoryForm.value.imageUrl = url
+  categoryForm.value.imageFile = null
 }
 
 async function uploadCategoryImageIfNeeded() {
@@ -4335,7 +4379,7 @@ async function placeOrder(method) {
             {{ selectedProduct.category }} • SKU: {{ selectedProduct.sku || selectedProduct.id }}
           </span>
           <h1>{{ selectedProduct.name }}</h1>
-          <p class="detail-copy">{{ selectedProductDescription }}</p>
+          <p class="detail-copy product-description-text">{{ selectedProductDescription }}</p>
           <div class="detail-price">
             <strong>{{ selectedProduct.price.toLocaleString() }} ₾</strong>
             <del v-if="selectedProduct.oldPrice">
@@ -4460,7 +4504,7 @@ async function placeOrder(method) {
           <article class="description-copy">
             <span class="eyebrow">პროდუქტის აღწერა</span>
             <h2>{{ selectedProduct.name }}</h2>
-            <p>{{ selectedProductDescription }}</p>
+            <p class="product-description-text">{{ selectedProductDescription }}</p>
             <p>
               შეძენამდე შეგიძლია დაგვირეკო ან მოგვწერო WhatsApp-ში. კონსულტანტი შეგირჩევს სწორ
               სიმძლავრეს, აგიხსნის განვადების პირობებს და გეტყვის მიწოდების ზუსტ ვადას.
@@ -5531,6 +5575,14 @@ async function placeOrder(method) {
                 >
                   {{ item.isHidden ? 'გამოჩენა' : 'დამალვა' }}
                 </button>
+                <button
+                  type="button"
+                  class="admin-duplicate-button"
+                  @click="editProduct(item, { duplicate: true })"
+                >
+                  <Copy :size="14" />
+                  კოპირება
+                </button>
               </div>
             </article>
           </div>
@@ -5751,7 +5803,7 @@ async function placeOrder(method) {
           </div>
         </section>
         <section
-          v-else-if="adminTab==='users'"
+          v-else-if="adminTab==='users' && canManageUsers"
           class="admin-panel"
         >
           <div class="panel-head">
@@ -6042,6 +6094,11 @@ async function placeOrder(method) {
               <small v-else-if="categoryForm.imageUrl">ფოტო დამატებულია</small>
               <small v-else>აირჩიე ფოტო კატეგორიის ბარათისთვის</small>
             </label>
+            <ExistingPhotoPicker
+              :photos="existingPhotos"
+              :selected="categoryForm.imageFile ? [] : [categoryForm.imageUrl]"
+              @select="selectExistingCategoryPhoto"
+            />
             <div
               v-if="categoryForm.imageUrl"
               class="admin-category-image-preview"
@@ -7002,6 +7059,12 @@ async function placeOrder(method) {
                 @change="setProductImage"
               />
             </label>
+            <ExistingPhotoPicker
+              :photos="existingPhotos"
+              :selected="productForm.imageUrls"
+              :full="productForm.imagePreviews.length >= 3"
+              @select="selectExistingProductPhoto"
+            />
             <div class="admin-product-photo-list full">
               <article
                 v-for="(photo, index) in productForm.imagePreviews"

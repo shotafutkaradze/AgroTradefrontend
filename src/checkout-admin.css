@@ -347,3 +347,126 @@
 .admin-spec-arrows button:disabled {
   opacity: .35;
 }
+.admin-duplicate-button {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  border: 0;
+  border-radius: 10px;
+  padding: 9px 11px;
+  background: #eef4ee;
+  color: #214234;
+  font-size: 10px;
+  font-weight: 800;
+}
+
+.admin-duplicate-button:hover {
+  background: #e2ece2;
+}
+.admin-category-form .existing-photo-picker,
+.existing-photo-picker {
+  grid-column: 1 / -1;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 12px;
+  background: #fbfdfb;
+  color: var(--dark);
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.existing-photo-dialog {
+  width: min(620px, calc(100% - 24px));
+  max-height: min(620px, calc(100dvh - 24px));
+  padding: 18px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: white;
+  color: var(--dark);
+  font-size: 12px;
+}
+
+.existing-photo-dialog[open] {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.existing-photo-dialog::backdrop {
+  background: #102a2070;
+}
+
+.existing-photo-dialog header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.existing-photo-dialog h2 {
+  margin: 0;
+  font-size: 16px;
+}
+
+.existing-photo-dialog header button,
+.existing-photo-more {
+  border: 0;
+  border-radius: 8px;
+  padding: 8px 12px;
+  background: #eef4ee;
+  color: var(--dark);
+  font-weight: 800;
+}
+
+.existing-photo-more {
+  display: block;
+  margin: 12px auto 0;
+}
+
+.existing-photo-search {
+  display: grid;
+  gap: 5px;
+}
+
+.existing-photo-search input {
+  width: 100%;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 8px 10px;
+}
+
+.existing-photo-results {
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+
+.existing-photo-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
+  gap: 8px;
+}
+
+.existing-photo-grid button {
+  display: grid;
+  align-content: start;
+  gap: 5px;
+  padding: 6px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: white;
+  color: var(--dark);
+  overflow-wrap: anywhere;
+}
+
+.existing-photo-grid button:disabled {
+  opacity: .6;
+}
+
+.existing-photo-grid img {
+  width: 100%;
+  height: 68px;
+  object-fit: contain;
+}
