@@ -14,6 +14,7 @@ export function pageUrl(state, base = '/') {
   if (state.page === 'products') {
     if (state.category && state.category !== 'ყველა') path = '/categories/' + encodeURIComponent(state.category)
     if (state.search) query.set('search', state.search)
+    if (state.brand && state.brand !== 'ყველა') query.set('brand', state.brand)
     if (state.discounted) query.set('offers', '1')
   }
   if (state.page === 'checkout') path = state.orderPlaced ? '/checkout/complete' : state.step === 3 ? '/checkout/payment' : '/checkout/details'
@@ -44,7 +45,7 @@ export function pageFromUrl(input, base = '/') {
   if (path === '/products' || path.startsWith('/categories/')) {
     let category = 'ყველა'
     try { if (path.startsWith('/categories/')) category = decodeURIComponent(path.slice('/categories/'.length)) } catch { return { page: 'not-found' } }
-    return { page: 'products', category, search: url.searchParams.get('search') || '', discounted: url.searchParams.get('offers') === '1' }
+    return { page: 'products', category, search: url.searchParams.get('search') || '', brand: url.searchParams.get('brand') || 'ყველა', discounted: url.searchParams.get('offers') === '1' }
   }
   if (path.startsWith('/products/')) {
     const parts = path.split('/').filter(Boolean)

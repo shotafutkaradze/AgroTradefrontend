@@ -373,7 +373,7 @@ function sortByStockPriority(a, b) {
 }
 
 const brands = computed(() => apiBrands.value.map(brand => brand.name))
-const brandFilterOptions = computed(() => ['ყველა', ...new Set([...brands.value, 'სხვა'])])
+const brandFilterOptions = computed(() => [...new Set(['ყველა', ...brands.value, selectedBrand.value, 'სხვა'])])
 const openFaq = ref(0)
 
 function readStoredUser() {
@@ -2534,7 +2534,7 @@ function currentPageState() {
   if (selectedProduct.value) return { page: 'product', productId: selectedProduct.value.id, productName: selectedProduct.value.name }
   if (checkoutStep.value) return { page: 'checkout', step: checkoutStep.value, orderPlaced: orderPlaced.value }
   if (cartPage.value) return { page: 'cart' }
-  if (productsPage.value) return { page: 'products', category: activeCategory.value, search: search.value, discounted: onlyDiscounted.value }
+  if (productsPage.value) return { page: 'products', category: activeCategory.value, search: search.value, brand: selectedBrand.value, discounted: onlyDiscounted.value }
   if (adminPage.value) return { page: 'admin' }
   if (accountPage.value) return { page: 'account' }
   return { page: 'home', section: currentSection.value }
@@ -2596,9 +2596,7 @@ function applyPageState(state = { page: 'home' }) {
     detailQty.value = 1
     selectedProductImageIndex.value = 0
   } else if (state.page === 'products') {
-    activeCategory.value = state.category || 'ყველა'
-    search.value = state.search || ''
-    onlyDiscounted.value = Boolean(state.discounted)
+    setCatalogView(state)
     productsPage.value = true
   } else if (state.page === 'cart') {
     cartPage.value = true
@@ -2730,8 +2728,7 @@ function submitSearch() {
   adminPage.value = false
   accountPage.value = false
   comparePage.value = false
-  activeCategory.value = 'ყველა'
-  visibleCount.value = 12
+  setCatalogView({ search: search.value })
   searchFocused.value = false
   rememberPage()
   window.scrollTo({ top: 0, behavior: 'smooth' })
@@ -2988,6 +2985,27 @@ function clearFilters() {
   visibleCount.value = 12
 }
 
+function selectCatalogBrand(brand) {
+  selectedBrand.value = brand
+  visibleCount.value = 12
+  rememberPage(true)
+}
+
+function clearCatalogFilters() {
+  const hadBrand = selectedBrand.value !== 'ყველა'
+  clearFilters()
+  if (hadBrand) rememberPage(true)
+}
+
+function setCatalogView({ category = 'ყველა', search: query = '', brand = 'ყველა', discounted = false } = {}) {
+  clearFilters()
+  activeCategory.value = category
+  search.value = query
+  selectedBrand.value = brand
+  onlyDiscounted.value = discounted
+  if (discounted) sortBy.value = 'discount'
+}
+
 function openCart() {
   selectedProduct.value = null
   productsPage.value = false
@@ -3057,9 +3075,8 @@ function goHome() {
   window.scrollTo({ top: 0, behavior: 'smooth' })
 }
 
-function openProductsPage(category = activeCategory.value) {
-  activeCategory.value = category
-  visibleCount.value = 12
+function openProductsPage(category = activeCategory.value, discounted = false, brand = 'ყველა') {
+  setCatalogView({ category, discounted, brand })
   selectedProduct.value = null
   productsPage.value = true
   cartPage.value = false
@@ -3069,15 +3086,13 @@ function openProductsPage(category = activeCategory.value) {
   comparePage.value = false
   catalogOpen.value = false
   mobileMenu.value = false
+  loadCatalog()
   rememberPage()
   window.scrollTo({ top: 0, behavior: 'smooth' })
 }
 
 function openOffersPage() {
-  openProductsPage('ყველა')
-  onlyDiscounted.value = true
-  sortBy.value = 'discount'
-  rememberPage(true)
+  openProductsPage('ყველა', true)
 }
 
 function scrollToSection(id) {
@@ -3831,14 +3846,24 @@ async function placeOrder(method) {
         aria-label="ბრენდები"
       >
         <span>ბრენდები, რომლებსაც ვენდობით</span>
-        <div class="brand-marquee">
-          <div>
-            <b
-              v-for="brand in brands"
-              :key="brand"
+        <div class="brand-marquee" :class="{ 'brand-marquee-animated': brands.length > 1 }">
+          <div class="brand-track">
+            <div
+              v-for="group in (brands.length > 1 ? 2 : 1)"
+              :key="group"
+              class="brand-group"
+              :aria-hidden="group === 2 ? 'true' : undefined"
             >
-              {{ brand }}
-            </b>
+              <a
+                v-for="brand in brands"
+                :key="brand"
+                :href="pageUrl({ page: 'products', brand }, appBaseUrl)"
+                :tabindex="group === 2 ? -1 : undefined"
+                @click.left.exact.prevent="openProductsPage('ყველა', false, brand)"
+              >
+                {{ brand }}
+              </a>
+            </div>
           </div>
         </div>
       </section>
@@ -4248,8 +4273,8 @@ async function placeOrder(method) {
               <span class="eyebrow">
                 {{ activeCategory === 'ყველა' ? 'ყველა პროდუქტი' : 'კატეგორია' }}
               </span>
-              <h2>{{ activeCategory === 'ყველა' ? 'პროდუქციის კატალოგი' : activeCategory }}</h2>
-              <small class="result-count">ნაპოვნია {{ filteredProducts.length }} პროდუქტი</small>
+              <h2>{{ onlyDiscounted ? 'სპეც. შეთავაზებები' : activeCategory === 'ყველა' ? 'პროდუქციის კატალოგი' : activeCategory }}</h2>
+              <small v-if="!productsLoading && !productsError" class="result-count">ნაპოვნია {{ filteredProducts.length }} პროდუქტი</small>
             </div>
             <button
               class="filter-button"
@@ -4347,7 +4372,7 @@ async function placeOrder(method) {
                     v-for="brand in brandFilterOptions"
                     :key="brand"
                     :class="{active:selectedBrand===brand}"
-                    @click="selectedBrand=brand; visibleCount=12"
+                    @click="selectCatalogBrand(brand)"
                   >
                     {{ brand }}
                   </button>
@@ -4389,7 +4414,7 @@ async function placeOrder(method) {
               </section>
               <button
                 class="sidebar-clear"
-                @click="clearFilters"
+                @click="clearCatalogFilters"
               >
                 გასუფთავება
               </button>
@@ -4502,9 +4527,9 @@ async function placeOrder(method) {
                 class="empty-state"
               >
                 <Search />
-                <h3>პროდუქტი ვერ მოიძებნა</h3>
-                <button @click="search=''; activeCategory='ყველა'; clearFilters()">
-                  გასუფთავება
+                <h3>{{ onlyDiscounted ? 'ფასდაკლებული პროდუქტი ვერ მოიძებნა' : 'პროდუქტი ვერ მოიძებნა' }}</h3>
+                <button @click="openProductsPage('ყველა')">
+                  ყველა პროდუქტის ნახვა
                 </button>
               </div>
             </div>
@@ -6788,7 +6813,7 @@ async function placeOrder(method) {
                 v-for="brand in brandFilterOptions"
                 :key="brand"
                 :class="{active:selectedBrand===brand}"
-                @click="selectedBrand=brand; visibleCount=12"
+                @click="selectCatalogBrand(brand)"
               >
                 {{ brand }}
               </button>
@@ -6832,7 +6857,7 @@ async function placeOrder(method) {
           </section>
 
           <div class="filter-actions">
-            <button @click="clearFilters">გასუფთავება</button>
+            <button @click="clearCatalogFilters">გასუფთავება</button>
             <button @click="filterOpen=false">ჩვენება — {{ filteredProducts.length }}</button>
           </div>
         </aside>

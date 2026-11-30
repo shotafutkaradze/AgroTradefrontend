@@ -155,12 +155,25 @@
 .home-page .brand-strip { display: block; margin-top: 34px; padding: 24px 0; border-top: 1px solid #e0e8e2; border-bottom: 1px solid #e0e8e2; }
 .home-page .brand-strip > span { display: block; font-size: 12px; max-width: none; white-space: normal; line-height: 1.7; color: #587361; margin-bottom: 16px; }
 .home-page .brand-strip > .brand-marquee { display: block; padding: 0; }
-.home-page .brand-marquee > div { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); animation: none; gap: 10px; width: 100%; }
-.home-page .brand-marquee { overflow: visible; }
+.home-page .brand-marquee > .brand-track { display: flex; align-items: stretch; animation: none; gap: 0; width: 100%; }
 .home-page .brand-marquee::before, .home-page .brand-marquee::after { display: none; }
-.home-page .brand-strip b { display: flex; align-items: center; justify-content: center; min-width: 0; min-height: 62px; border: 1px solid #e0e8e2; border-radius: 8px; background: #fff; box-shadow: none; font-size: 15px; line-height: 1.4; color: #234d36; padding: 12px 10px; text-align: center; overflow-wrap: anywhere; }
-.home-page .brand-strip b:hover { transform: none; border-color: #a6c4ae; color: #075437; }
-.home-page .brand-strip b:nth-child(n + 1) { flex-shrink: 0; }
+.home-page .brand-group { display: flex; gap: 10px; flex: none; min-width: 100%; padding-right: 10px; }
+.home-page .brand-group > a { display: flex; flex: 1 0 140px; align-items: center; justify-content: center; min-height: 62px; border: 1px solid #e0e8e2; border-radius: 8px; background: #fff; font-size: 15px; font-weight: 800; line-height: 1.4; color: #234d36; padding: 12px 10px; text-align: center; text-decoration: none; overflow-wrap: anywhere; }
+.home-page .brand-group > a:hover, .home-page .brand-group > a:focus-visible { border-color: #a6c4ae; color: #075437; }
+.home-page .brand-group > a:focus-visible { outline: 2px solid #075437; outline-offset: -3px; }
+.home-page .brand-marquee-animated .brand-group { animation: home-brand-scroll 30s linear infinite; }
+.home-page .brand-marquee:not(.brand-marquee-animated) .brand-group > a { flex-grow: 0; }
+.home-page .brand-marquee:has(:focus-visible) .brand-group { animation: none; flex-wrap: wrap; width: 100%; padding-right: 0; }
+.home-page .brand-marquee:has(:focus-visible) .brand-group[aria-hidden] { display: none; }
+@keyframes home-brand-scroll { to { transform: translateX(-100%); } }
+@media (hover: hover) {
+  .home-page .brand-marquee-animated:hover .brand-group { animation-play-state: paused; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .home-page .brand-marquee-animated .brand-group { animation: none; }
+  .home-page .brand-marquee .brand-group { flex-wrap: wrap; width: 100%; padding-right: 0; }
+  .home-page .brand-marquee .brand-group[aria-hidden] { display: none; }
+}
 .home-page .benefits { margin-top: 24px; padding: 24px; background: #fff; border: 1px solid #e0e8e2; border-radius: 12px; box-shadow: none; gap: 20px; }
 .home-page .benefits > div { min-width: 0; gap: 12px; padding: 0 12px; border-color: #e3eae5; }
 .home-page .benefits svg { color: #16803d; width: 27px; height: 27px; flex-shrink: 0; }
@@ -203,7 +216,6 @@
   .home-page .consult-cta { grid-template-columns: 1fr; }
 }
 @media (max-width: 900px) {
-  .home-page .brand-marquee > div { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .site-shell > header { padding-bottom: 56px; }
   .site-shell > header .header-main { height: 82px; gap: 18px; }
   .site-shell > header .brand-logo-mark { width: 52px; height: 52px; }
@@ -274,8 +286,8 @@
   .offer-price strong { font-size: 17px; }
   .home-page .brand-strip { display: block; padding: 18px 0; margin-top: 26px; }
   .home-page .brand-strip > span { max-width: none; display: block; margin-bottom: 10px; }
-  .home-page .brand-marquee > div { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
-  .home-page .brand-strip b { min-height: 54px; font-size: 13px; padding: 10px; }
+  .home-page .brand-group { gap: 8px; padding-right: 8px; }
+  .home-page .brand-group > a { flex-basis: 125px; min-height: 54px; font-size: 13px; padding: 10px; }
   .home-page .benefits { gap: 20px 14px; padding: 18px 14px; }
   .home-page .benefits > div { align-items: start; gap: 8px; }
   .home-page .benefits svg { width: 22px; height: 22px; }
