@@ -112,6 +112,7 @@
 .home-page .category-grid article div > span { display: none; }
 .home-page .category-grid article:hover { border-color: #16803d; transform: translateY(-3px); box-shadow: 0 8px 24px #163c2c08; }
 .home-page .home-product-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 18px; }
+.catalog-load-status { min-height: 6rem; display: flex; align-items: center; justify-content: center; gap: 12px; }
 .home-page .home-product-card { border-radius: 12px; border-color: #e0e8e2; min-width: 0; box-shadow: none; }
 .home-page .home-product-card:hover { border-color: #b8cfbf; transform: translateY(-3px); box-shadow: 0 10px 28px #163c2c0a; }
 .home-page .home-product-media { height: 235px; background: #fff; padding: 22px; }

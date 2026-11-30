@@ -70,6 +70,12 @@ const userError = ref('')
 const activityLogs = ref([])
 const activityLogsLoading = ref(false)
 const activityLogsError = ref('')
+const logsHasMore = ref(false)
+const logsFrom = ref('')
+const logsTo = ref('')
+const logsDateRangeInvalid = computed(() => Boolean(logsFrom.value && logsTo.value && logsFrom.value > logsTo.value))
+let appliedLogsRange = {}
+let logsRequest
 const selectedAdminOrder = ref(null)
 const orderStatusSaving = ref(false)
 const refundSaving = ref(false)
@@ -163,6 +169,16 @@ const authHeaders = () => currentUser.value?.token
   ? { Authorization: `Bearer ${currentUser.value.token}` }
   : {}
 const apiProducts = ref([])
+const adminProducts = ref([])
+const homeProducts = ref(null)
+const homeOffers = ref(null)
+const homeProductsLoading = ref(false)
+const homeProductsError = ref(false)
+const categoriesLoading = ref(false)
+const routeLoading = ref(false)
+const catalogLoaded = ref(false)
+let catalogRequest
+let productRequestVersion = 0
 const apiCategories = ref([])
 const apiBrands = ref([])
 const productsLoading = ref(false)
@@ -259,7 +275,7 @@ const categories = computed(() => {
   return apiCategories.value.map(category => ({
     name: category.name,
     image: category.imageUrl || categoryImage(category.name),
-    count: category.productCount || countCategoryProducts(category.name)
+    count: category.productCount ?? countCategoryProducts(category.name)
   }))
 })
 const flatCategories = computed(() => flattenCategories(apiCategories.value))
@@ -271,7 +287,7 @@ const existingPhotos = computed(() => {
     photos.get(url).add(name)
   }
 
-  apiProducts.value.forEach(product => {
+  products.value.forEach(product => {
     product.imageUrls.forEach(url => addPhoto(url, product.name))
   })
   flatCategories.value.forEach(category => addPhoto(category.imageUrl, category.name))
@@ -297,12 +313,11 @@ const selectedCatalogCategory = computed(() => {
 
 const cartItems = ref(readStoredCart())
 
-const products = computed(() => apiProducts.value)
-const visibleProducts = computed(() => products.value.filter(product => !product.isHidden))
-const allProducts = computed(() => visibleProducts.value)
-const discountProducts = computed(() => visibleProducts.value.filter(product => product.oldPrice))
+const products = computed(() => adminProducts.value)
+const allProducts = computed(() => apiProducts.value)
+const discountProducts = computed(() => products.value.filter(product => !product.isHidden && product.oldPrice))
 const heroOfferProducts = computed(() => {
-  const topProducts = [...discountProducts.value]
+  const topProducts = [...(homeOffers.value ?? allProducts.value)]
     .filter(product => Number(product.price || 0) > 0 && Number(product.oldPrice || 0) > Number(product.price || 0))
     .sort((a, b) => discountPercent(b) - discountPercent(a))
     .slice(0, 3)
@@ -518,7 +533,11 @@ const deliveryNoteText = computed(() => {
   return `მიწოდების საფასური: ${deliveryPriceText.value}`
 })
 const compareProducts = computed(() => compareIds.value.map(id => allProducts.value.find(product => product.id === id)).filter(Boolean))
-const bestSellerProducts = computed(() => allProducts.value.slice(0, 4))
+const homeProductLimit = 8
+const bestSellerProducts = computed(() => homeProducts.value ?? allProducts.value.slice(0, homeProductLimit))
+const homePage = computed(() => !routeLoading.value && !routeNotFound.value && !paymentResultContent.value &&
+  !selectedProduct.value && !productsPage.value && !cartPage.value && !checkoutStep.value &&
+  !adminPage.value && !accountPage.value && !comparePage.value)
 const relatedProducts = computed(() => {
   if (!selectedProduct.value) return []
   const sameCategory = allProducts.value.filter(product => product.category === selectedProduct.value.category && product.id !== selectedProduct.value.id)
@@ -553,11 +572,6 @@ const adminStats = computed(() => [
     label: 'პროდუქტები',
     value: products.value.length.toLocaleString(),
     note: `${products.value.filter(product => Number(product.stock || 0) <= 2).length} იწურება`
-  },
-  {
-    label: 'მომხმარებლები',
-    value: apiUsers.value.length.toLocaleString(),
-    note: `${apiUsers.value.filter(user => user.role === 'user').length} user ანგარიში`
   }
 ])
 const selectedProductImages = computed(() => {
@@ -610,7 +624,7 @@ const adminNavItems = computed(() => [
   { id: 'products', label: '▣ პროდუქტები', count: products.value.length },
   { id: 'orders', label: '▤ შეკვეთები', count: apiOrders.value.length },
   { id: 'users', label: '◉ მომხმარებლები', count: apiUsers.value.length },
-  { id: 'logs', label: '☷ ლოგები', count: activityLogs.value.length },
+  { id: 'logs', label: '☷ ლოგები' },
   { id: 'categories', label: '◇ კატეგორიები', count: flatCategories.value.length },
   { id: 'brands', label: '◈ ბრენდები', count: apiBrands.value.length },
   { id: 'discounts', label: '％ ფასდაკლებები' },
@@ -770,8 +784,6 @@ const ordersPageCount = computed(() => Math.max(1, Math.ceil(reportOrders.value.
 const paginatedReportOrders = computed(() => paginateItems(reportOrders.value, ordersPage.value))
 const usersPageCount = computed(() => Math.max(1, Math.ceil(apiUsers.value.length / adminPageSize)))
 const paginatedUsers = computed(() => paginateItems(apiUsers.value, usersPage.value))
-const logsPageCount = computed(() => Math.max(1, Math.ceil(activityLogs.value.length / adminPageSize)))
-const paginatedLogs = computed(() => paginateItems(activityLogs.value, logsPage.value))
 const reportPaidOrders = computed(() => reportOrders.value.filter(order => ['paid', 'refunded', 'partially_refunded'].includes(order.paymentStatus)))
 const paymentResultContent = computed(() => ({
   pending: { eyebrow: 'ველოდებით ბანკის დადასტურებას', title: 'გადახდა ჯერ არ დადასტურებულა', text: 'ბანკის დადასტურება ჯერ არ მიგვიღია. სტატუსი ავტომატურად მოწმდება; თუ მოლოდინი გაგრძელდა, ხელახლა გადაამოწმეთ ან დაგვიკავშირდით შეკვეთის ნომრით. განმეორებით გადახდას ნუ დაიწყებთ, სანამ წინა მცდელობის შედეგი არ დაზუსტდება.' },
@@ -827,8 +839,7 @@ function paginateItems(items, page) {
 function setAdminPage(type, page) {
   const targets = {
     orders: { page: ordersPage, count: ordersPageCount },
-    users: { page: usersPage, count: usersPageCount },
-    logs: { page: logsPage, count: logsPageCount }
+    users: { page: usersPage, count: usersPageCount }
   }
   const target = targets[type]
   if (!target) return
@@ -837,7 +848,6 @@ function setAdminPage(type, page) {
 
 watch(reportOrders, () => { ordersPage.value = 1 })
 watch(apiUsers, () => { usersPage.value = Math.min(usersPage.value, usersPageCount.value) })
-watch(activityLogs, () => { logsPage.value = Math.min(logsPage.value, logsPageCount.value) })
 watch(heroOfferProducts, () => {
   heroOfferIndex.value = Math.min(heroOfferIndex.value, Math.max(0, heroOfferProducts.value.length - 1))
 })
@@ -921,6 +931,9 @@ function categoryDescendantNames(category) {
 }
 
 function countCategoryTreeProducts(category) {
+  if (!catalogLoaded.value) {
+    return (category.productCount ?? 0) + (category.children || []).reduce((sum, child) => sum + countCategoryTreeProducts(child), 0)
+  }
   const names = categoryDescendantNames(category)
   return allProducts.value.filter(product => productMatchesCategories(product, names)).length
 }
@@ -978,23 +991,87 @@ function parseSpecifications(value) {
   }
 }
 
-async function loadProducts() {
+async function fetchProducts(query = '', headers = {}) {
+  const response = await fetch(`${apiBaseUrl}/api/products${query}`, { headers })
+  if (!response.ok) throw new Error('products request failed')
+  const data = await response.json()
+  return data.map(mapApiProduct)
+}
+
+async function loadHomeProducts() {
+  const version = productRequestVersion
+  homeProductsLoading.value = true
+  homeProductsError.value = false
+  await Promise.allSettled([
+    fetchProducts(`?take=${homeProductLimit}`).then(items => {
+      if (version === productRequestVersion) homeProducts.value = items.filter(product => !product.isHidden).slice(0, homeProductLimit)
+    }).catch(() => {
+      if (version === productRequestVersion) homeProductsError.value = true
+    }).finally(() => {
+      if (version === productRequestVersion) homeProductsLoading.value = false
+    }),
+    fetchProducts('?take=3&offersOnly=true').then(items => {
+      if (version === productRequestVersion) homeOffers.value = items.filter(product => !product.isHidden)
+    })
+  ])
+}
+
+function loadCatalog() {
+  if (catalogLoaded.value) return Promise.resolve()
+  if (catalogRequest) return catalogRequest
+  const version = productRequestVersion
   productsLoading.value = true
   productsError.value = ''
+  catalogRequest = fetchProducts()
+    .then(items => {
+      if (version !== productRequestVersion) return
+      apiProducts.value = items.filter(product => !product.isHidden)
+      catalogLoaded.value = true
+    })
+    .catch(() => {
+      if (version === productRequestVersion) productsError.value = 'პროდუქტების ჩატვირთვა ვერ მოხერხდა'
+    })
+    .finally(() => {
+      if (version !== productRequestVersion) return
+      catalogRequest = undefined
+      productsLoading.value = false
+    })
+  return catalogRequest
+}
 
-  try {
-    const response = await fetch(`${apiBaseUrl}/api/products?includeHidden=true`)
-    if (!response.ok) throw new Error('products request failed')
-    const data = await response.json()
-    apiProducts.value = data.map(mapApiProduct)
-  } catch {
-    productsError.value = 'ლოკალურ API-სთან კავშირი ვერ დამყარდა'
-  } finally {
+async function loadProducts() {
+  const hadCatalog = catalogLoaded.value || Boolean(catalogRequest)
+  productRequestVersion++
+  catalogLoaded.value = false
+  catalogRequest = undefined
+  homeProducts.value = null
+  homeOffers.value = null
+  if (!adminPage.value) {
     productsLoading.value = false
+    await Promise.all([loadHomeProducts(), hadCatalog ? loadCatalog() : undefined])
+    return
+  }
+
+  homeProductsLoading.value = false
+  const version = productRequestVersion
+  const token = currentUser.value?.token
+  productsLoading.value = true
+  productsError.value = ''
+  try {
+    const items = await fetchProducts('?includeHidden=true', authHeaders())
+    if (version !== productRequestVersion || token !== currentUser.value?.token) return
+    adminProducts.value = items
+    apiProducts.value = items.filter(product => !product.isHidden)
+    catalogLoaded.value = true
+  } catch {
+    if (version === productRequestVersion) productsError.value = 'პროდუქტების ჩატვირთვა ვერ მოხერხდა'
+  } finally {
+    if (version === productRequestVersion) productsLoading.value = false
   }
 }
 
 async function loadCategories() {
+  categoriesLoading.value = true
   categoriesError.value = ''
 
   try {
@@ -1003,6 +1080,8 @@ async function loadCategories() {
     apiCategories.value = await response.json()
   } catch {
     categoriesError.value = 'კატეგორიების წამოღება ვერ მოხერხდა'
+  } finally {
+    categoriesLoading.value = false
   }
 }
 
@@ -1088,6 +1167,7 @@ function getLibertyBrowserInfo() {
 }
 
 async function loadOrders() {
+  if (!adminPage.value) return
   ordersLoading.value = true
   orderError.value = ''
 
@@ -1272,21 +1352,65 @@ async function deleteUser(user) {
   }
 }
 
-async function loadActivityLogs() {
+function applyLogsDates() {
+  if (logsDateRangeInvalid.value) return
+  appliedLogsRange = {}
+  if (logsFrom.value) {
+    appliedLogsRange.from = new Date(`${logsFrom.value}T00:00:00`).toISOString()
+  }
+  if (logsTo.value) {
+    const nextDay = new Date(`${logsTo.value}T00:00:00`)
+    nextDay.setDate(nextDay.getDate() + 1)
+    appliedLogsRange.before = nextDay.toISOString()
+  }
+  activityLogs.value = []
+  logsPage.value = 1
+  logsHasMore.value = false
+  loadActivityLogs()
+}
+
+function clearLogsDates() {
+  logsFrom.value = ''
+  logsTo.value = ''
+  applyLogsDates()
+}
+
+async function loadActivityLogs(page = 1) {
+  logsRequest?.abort()
+  const request = new AbortController()
+  logsRequest = request
   activityLogsLoading.value = true
   activityLogsError.value = ''
 
   try {
-    const response = await fetch(`${apiBaseUrl}/api/activity-logs?take=80`, { headers: authHeaders() })
+    const params = new URLSearchParams({ page, take: 10, ...appliedLogsRange })
+    const response = await fetch(`${apiBaseUrl}/api/activity-logs?${params}`, {
+      headers: authHeaders(),
+      signal: request.signal
+    })
     if (!response.ok) throw new Error('activity logs request failed')
-    activityLogs.value = await response.json()
+    const { items, hasMore } = await response.json()
+    if (logsRequest !== request) return
+    if (!Array.isArray(items)) throw new Error('invalid activity logs response')
+    activityLogs.value = items
+    logsHasMore.value = hasMore
+    logsPage.value = page
   } catch {
-    activityLogs.value = []
-    activityLogsError.value = 'ლოგების წამოღება ვერ მოხერხდა'
+    if (logsRequest === request) activityLogsError.value = 'ლოგების წამოღება ვერ მოხერხდა'
   } finally {
-    activityLogsLoading.value = false
+    if (logsRequest === request) activityLogsLoading.value = false
   }
 }
+
+watch(() => currentUser.value?.token, () => {
+  logsRequest?.abort()
+  logsRequest = undefined
+  activityLogs.value = []
+  activityLogsLoading.value = false
+  activityLogsError.value = ''
+  logsHasMore.value = false
+  logsPage.value = 1
+})
 
 function selectAdminTab(tab) {
   if (tab === 'users' && !canManageUsers.value) return
@@ -1498,7 +1622,6 @@ async function submitAuth() {
     fillCheckoutFromCurrentUser()
     resetAuthForm()
     closeAuth()
-    await loadUsers()
     showAdminNotice(authMode.value === 'register' ? 'რეგისტრაცია დასრულდა. დადასტურების ლინკი გამოგიგზავნეთ ელფოსტაზე.' : 'წარმატებით შეხვედით')
   } catch (error) {
     const serverMessage = error instanceof Error ? error.message : ''
@@ -2438,6 +2561,7 @@ function persistPageState(state) {
 
 function rememberPage(replace = false) {
   if (applyingHistoryState.value) return
+  routeLoading.value = false
   paymentStatusRun++
   bogChecking.value = false
   paymentResult.value = null
@@ -2500,10 +2624,21 @@ function applyPageState(state = { page: 'home' }) {
   window.setTimeout(() => applyingHistoryState.value = false, 0)
 }
 
-function handleBrowserBack(event) {
+async function showRoute(state) {
+  const url = window.location.href
+  if (!catalogLoaded.value && ['product', 'compare'].includes(state.page)) {
+    routeLoading.value = true
+    await loadCatalog()
+    if (window.location.href !== url) return
+  }
+  routeLoading.value = false
+  applyPageState(state)
+}
+
+function handleBrowserBack() {
   const state = pageFromUrl(window.location.href, appBaseUrl)
   persistPageState(state)
-  applyPageState(state)
+  showRoute(state)
 }
 
 function setHeroOffer(index) {
@@ -2515,7 +2650,22 @@ function nextHeroOffer() {
   heroOfferIndex.value = (heroOfferIndex.value + 1) % heroOfferProducts.value.length
 }
 
-onMounted(async () => {
+watch(productsPage, open => { if (open) loadCatalog() })
+watch(homePage, open => {
+  if (open && !catalogLoaded.value && !homeProductsLoading.value && homeProducts.value === null) loadHomeProducts()
+})
+watch(search, value => { if (!adminPage.value && value.trim().length >= 2) loadCatalog() })
+watch(selectedProduct, product => { if (product) loadCatalog() })
+watch(adminPage, open => {
+  if (!open) return
+  loadProducts()
+  loadOrders()
+  if (adminTab.value === 'users') loadUsers()
+  if (adminTab.value === 'logs') loadActivityLogs()
+})
+watch(() => currentUser.value?.token, () => { adminProducts.value = [] })
+
+onMounted(() => {
   privacyConsentOpen.value = !hasCookie(privacyConsentCookie)
   openPasswordResetFromUrl()
   verifyEmailFromUrl()
@@ -2523,13 +2673,10 @@ onMounted(async () => {
   const initialPageState = pageFromUrl(window.location.href, appBaseUrl)
   window.history.replaceState(initialPageState, '', pageUrl(initialPageState, appBaseUrl))
 
-  const productsPromise = loadProducts()
   loadCategories()
   loadBrands()
-  loadOrders()
-  loadUsers()
-  await productsPromise
-  applyPageState(initialPageState)
+  if (initialPageState.page === 'home') loadHomeProducts()
+  showRoute(initialPageState)
   window.addEventListener('popstate', handleBrowserBack)
   heroOfferTimer = window.setInterval(nextHeroOffer, 4500)
 })
@@ -2890,9 +3037,6 @@ function openAdmin() {
   comparePage.value = false
   adminPage.value = true
   accountPage.value = false
-  loadOrders()
-  loadUsers()
-  loadActivityLogs()
   rememberPage()
   window.scrollTo({ top: 0, behavior: 'smooth' })
 }
@@ -3178,7 +3322,7 @@ async function placeOrder(method) {
             <div class="search-label">
               <span>ძიების შედეგები</span>
               <b>
-                {{ allProducts.filter(p => p.name.toLowerCase().includes(search.toLowerCase()) || p.category.toLowerCase().includes(search.toLowerCase())).length }}
+                {{ productsLoading ? 'იტვირთება…' : allProducts.filter(p => p.name.toLowerCase().includes(search.toLowerCase()) || p.category.toLowerCase().includes(search.toLowerCase())).length }}
                 პროდუქტი
               </b>
             </div>
@@ -3196,7 +3340,7 @@ async function placeOrder(method) {
               <ChevronRight :size="16" />
             </button>
             <div
-              v-if="!searchResults.length"
+              v-if="!productsLoading && !searchResults.length"
               class="search-empty"
             >
               <Search :size="22" />
@@ -3300,7 +3444,7 @@ async function placeOrder(method) {
                 <span class="catalog-icon">✦</span>
                 <span>
                   <strong>ყველა პროდუქტი</strong>
-                  <small>{{ allProducts.length }} პროდუქტი</small>
+                  <small v-if="catalogLoaded">{{ allProducts.length }} პროდუქტი</small>
                 </span>
                 <ChevronRight :size="16" />
               </button>
@@ -3347,8 +3491,11 @@ async function placeOrder(method) {
       </transition>
     </header>
 
+    <main v-if="routeLoading" class="checkout-page wrap">
+      <p class="catalog-load-status" role="status">იტვირთება…</p>
+    </main>
     <main
-      v-if="routeNotFound"
+      v-else-if="routeNotFound"
       class="checkout-page wrap"
     >
       <div class="success-card">
@@ -3363,7 +3510,7 @@ async function placeOrder(method) {
       </div>
     </main>
     <main
-      v-else-if="!paymentResultContent && !selectedProduct && !productsPage && !cartPage && !checkoutStep && !adminPage && !accountPage"
+      v-else-if="homePage"
       class="home-page"
     >
       <section
@@ -3524,6 +3671,10 @@ async function placeOrder(method) {
             </div>
           </article>
         </div>
+        <p v-else-if="categoriesLoading || categoriesError" class="catalog-load-status" role="status">
+          {{ categoriesLoading ? 'კატეგორიები იტვირთება…' : categoriesError }}
+          <button v-if="categoriesError" @click="loadCategories">ხელახლა ცდა</button>
+        </p>
       </section>
 
       <section class="home-products section wrap">
@@ -3541,6 +3692,10 @@ async function placeOrder(method) {
             <ArrowRight :size="18" />
           </a>
         </div>
+        <p v-if="!bestSellerProducts.length && (homeProductsLoading || homeProductsError)" class="catalog-load-status" role="status">
+          {{ homeProductsLoading ? 'პროდუქტები იტვირთება…' : 'პროდუქტების ჩატვირთვა ვერ მოხერხდა' }}
+          <button v-if="homeProductsError" @click="loadHomeProducts">ხელახლა ცდა</button>
+        </p>
         <div
           v-if="bestSellerProducts.length"
           class="home-product-grid"
@@ -3700,7 +3855,7 @@ async function placeOrder(method) {
           <strong>{{ categories.length.toLocaleString() }}</strong>
           <span>კატეგორია</span>
         </div>
-        <div>
+        <div v-if="catalogLoaded">
           <strong>{{ allProducts.length.toLocaleString() }}</strong>
           <span>პროდუქტი კატალოგში</span>
         </div>
@@ -3841,6 +3996,10 @@ async function placeOrder(method) {
               <Plus :size="17" />
             </button>
           </div>
+          <p v-else-if="productsLoading || productsError" class="catalog-load-status" role="status">
+            {{ productsLoading ? 'პროდუქტები იტვირთება…' : productsError }}
+            <button v-if="productsError" @click="loadCatalog">ხელახლა ცდა</button>
+          </p>
           <div
             v-else
             class="empty-state"
@@ -4334,6 +4493,10 @@ async function placeOrder(method) {
                   <Plus :size="17" />
                 </button>
               </div>
+              <p v-else-if="productsLoading || productsError" class="catalog-load-status" role="status">
+                {{ productsLoading ? 'პროდუქტები იტვირთება…' : productsError }}
+                <button v-if="productsError" @click="loadCatalog">ხელახლა ცდა</button>
+              </p>
               <div
                 v-else
                 class="empty-state"
@@ -6049,14 +6212,26 @@ async function placeOrder(method) {
             <div>
               <h2>მნიშვნელოვანი ლოგები</h2>
               <p>
-                {{ activityLogsLoading ? 'იტვირთება...' : activityLogsError || `${activityLogs.length} ბოლო მოვლენა` }}
+                {{ activityLogsLoading ? 'იტვირთება…' : activityLogsError }}
               </p>
             </div>
-            <button @click="loadActivityLogs">განახლება</button>
+            <button :disabled="activityLogsLoading" @click="loadActivityLogs(logsPage)">განახლება</button>
           </div>
+          <form class="report-dates logs-date-filter" @submit.prevent="applyLogsDates">
+            <label>
+              <span>თარიღიდან</span>
+              <input v-model="logsFrom" type="date" :max="logsTo || undefined" />
+            </label>
+            <label>
+              <span>თარიღამდე</span>
+              <input v-model="logsTo" type="date" :min="logsFrom || undefined" />
+            </label>
+            <button type="submit" :disabled="logsDateRangeInvalid">გაფილტვრა</button>
+            <button type="button" @click="clearLogsDates">გასუფთავება</button>
+          </form>
           <div class="admin-log-list">
             <article
-              v-for="log in paginatedLogs"
+              v-for="log in activityLogs"
               :key="log.id"
               :class="`severity-${log.severity}`"
             >
@@ -6074,34 +6249,30 @@ async function placeOrder(method) {
             </article>
           </div>
           <div
-            v-if="activityLogs.length > adminPageSize"
+            v-if="logsPage > 1 || logsHasMore"
             class="admin-pagination"
           >
-            <span>
-              {{ (logsPage - 1) * adminPageSize + 1
-              }}-{{ Math.min(logsPage * adminPageSize, activityLogs.length) }} /
-              {{ activityLogs.length }}
-            </span>
+            <span>გვერდი {{ logsPage }}</span>
             <div>
               <button
-                :disabled="logsPage===1"
-                @click="setAdminPage('logs', logsPage - 1)"
+                :disabled="activityLogsLoading || logsPage===1"
+                @click="loadActivityLogs(logsPage - 1)"
               >
                 წინა
               </button>
               <button
-                :disabled="logsPage===logsPageCount"
-                @click="setAdminPage('logs', logsPage + 1)"
+                :disabled="activityLogsLoading || !logsHasMore"
+                @click="loadActivityLogs(logsPage + 1)"
               >
                 შემდეგი
               </button>
             </div>
           </div>
           <p
-            v-if="!activityLogsLoading && !activityLogs.length"
+            v-if="!activityLogsLoading && !activityLogsError && !activityLogs.length"
             class="admin-empty-text"
           >
-            მნიშვნელოვანი ლოგი ჯერ არ არის.
+            ლოგები ვერ მოიძებნა.
           </p>
         </section>
         <section
