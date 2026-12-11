@@ -2,12 +2,13 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import {
   ArrowLeft, ArrowRight, Check, ChevronDown, ChevronRight, ChevronUp, CircleUserRound, Copy, CreditCard, GripVertical,
-  Clock3, Heart, Leaf, MapPin, Menu, Minus, PackageCheck, Pencil, Phone, Plus,
+  Clock3, Heart, Leaf, LogOut, MapPin, Menu, Minus, PackageCheck, Pencil, Phone, Plus,
   Scale, Search, ShieldCheck, ShoppingBag, SlidersHorizontal, Trash2, Truck, X, Zap
 } from 'lucide-vue-next'
 import StatusBadge from './components/StatusBadge.vue'
 import ConfirmModal from './components/ConfirmModal.vue'
 import ExistingPhotoPicker from './components/ExistingPhotoPicker.vue'
+import NumberedPagination from './components/NumberedPagination.vue'
 import OrderTable from './components/OrderTable.vue'
 import PolicyModals from './components/policies/PolicyModals.vue'
 import { pageUrl, pageFromUrl } from './services/navigation.js'
@@ -68,6 +69,7 @@ const userForm = ref({
 })
 const userError = ref('')
 const activityLogs = ref([])
+const expandedLogId = ref(null)
 const activityLogsLoading = ref(false)
 const activityLogsError = ref('')
 const logsHasMore = ref(false)
@@ -82,6 +84,7 @@ const refundSaving = ref(false)
 const refundConfirmOpen = ref(false)
 const refundForm = ref({ amount: '', reason: '' })
 const orderReportPeriod = ref('month')
+const orderStatusFilter = ref('')
 const orderReportFrom = ref('')
 const orderReportTo = ref('')
 const paymentMethod = ref('bog-installment')
@@ -279,6 +282,11 @@ const categories = computed(() => {
   }))
 })
 const flatCategories = computed(() => flattenCategories(apiCategories.value))
+const guideCategories = computed(() => ({
+  soil: findGuideCategory(['მოტობლოკ', 'კულტივატორ']),
+  power: findGuideCategory(['გენერატორ']),
+  garden: findGuideCategory(['ბალახის სათიბ', 'ბაღის ტექნიკ', 'სარწყავ'])
+}))
 const existingPhotos = computed(() => {
   const photos = new Map()
   const addPhoto = (url, name) => {
@@ -780,8 +788,11 @@ const reportOrders = computed(() => {
     return !Number.isNaN(createdAt.getTime()) && createdAt >= start && createdAt <= end
   })
 })
-const ordersPageCount = computed(() => Math.max(1, Math.ceil(reportOrders.value.length / adminPageSize)))
-const paginatedReportOrders = computed(() => paginateItems(reportOrders.value, ordersPage.value))
+const filteredReportOrders = computed(() => orderStatusFilter.value
+  ? reportOrders.value.filter(order => order.statusValue === orderStatusFilter.value)
+  : reportOrders.value)
+const ordersPageCount = computed(() => Math.max(1, Math.ceil(filteredReportOrders.value.length / adminPageSize)))
+const paginatedReportOrders = computed(() => paginateItems(filteredReportOrders.value, ordersPage.value))
 const usersPageCount = computed(() => Math.max(1, Math.ceil(apiUsers.value.length / adminPageSize)))
 const paginatedUsers = computed(() => paginateItems(apiUsers.value, usersPage.value))
 const reportPaidOrders = computed(() => reportOrders.value.filter(order => ['paid', 'refunded', 'partially_refunded'].includes(order.paymentStatus)))
@@ -846,7 +857,7 @@ function setAdminPage(type, page) {
   target.page.value = Math.min(target.count.value, Math.max(1, page))
 }
 
-watch(reportOrders, () => { ordersPage.value = 1 })
+watch([reportOrders, orderStatusFilter], () => { ordersPage.value = 1 })
 watch(apiUsers, () => { usersPage.value = Math.min(usersPage.value, usersPageCount.value) })
 watch(heroOfferProducts, () => {
   heroOfferIndex.value = Math.min(heroOfferIndex.value, Math.max(0, heroOfferProducts.value.length - 1))
@@ -936,6 +947,24 @@ function countCategoryTreeProducts(category) {
   }
   const names = categoryDescendantNames(category)
   return allProducts.value.filter(product => productMatchesCategories(product, names)).length
+}
+
+function findGuideCategory(prefixes) {
+  for (const prefix of prefixes) {
+    const category = flatCategories.value.find(item =>
+      item.name.trim().startsWith(prefix) && countCategoryTreeProducts(item) > 0
+    )
+    if (category) return category
+  }
+  return null
+}
+
+function openGuideCategory(category) {
+  if (category) {
+    openProductsPage(category.name)
+  } else {
+    scrollToSection('categories')
+  }
 }
 
 function parseCategoryNames(product) {
@@ -1350,6 +1379,12 @@ async function deleteUser(user) {
   } finally {
     userActionSaving.value = null
   }
+}
+
+watch(activityLogs, () => { expandedLogId.value = null })
+
+function toggleLogDetails(id) {
+  expandedLogId.value = expandedLogId.value === id ? null : id
 }
 
 function applyLogsDates() {
@@ -4050,8 +4085,8 @@ async function placeOrder(method) {
               <span>დიდი ნაკვეთისთვის</span>
               <h3>მიწის დამუშავება</h3>
               <p>მოტობლოკები, კულტივატორები და ყველა საჭირო აქსესუარი.</p>
-              <button @click="openProductsPage('მოტობლოკები')">
-                შერჩევა
+              <button type="button" @click="openGuideCategory(guideCategories.soil)">
+                {{ guideCategories.soil ? 'შერჩევა' : 'კატეგორიების ნახვა' }}
                 <ArrowRight :size="17" />
               </button>
             </div>
@@ -4060,8 +4095,8 @@ async function placeOrder(method) {
             <div>
               <span>ენერგია ყველგან</span>
               <h3>ელექტრო მომარაგება</h3>
-              <button @click="openProductsPage('გენერატორები')">
-                გენერატორები
+              <button type="button" @click="openGuideCategory(guideCategories.power)">
+                {{ guideCategories.power ? 'გენერატორები' : 'კატეგორიების ნახვა' }}
                 <ChevronRight :size="16" />
               </button>
             </div>
@@ -4070,8 +4105,8 @@ async function placeOrder(method) {
             <div>
               <span>მოვლილი გარემო</span>
               <h3>ბაღის მოვლა</h3>
-              <button @click="openProductsPage('ბაღის ტექნიკა')">
-                ტექნიკის ნახვა
+              <button type="button" @click="openGuideCategory(guideCategories.garden)">
+                {{ guideCategories.garden ? 'ტექნიკის ნახვა' : 'კატეგორიების ნახვა' }}
                 <ChevronRight :size="16" />
               </button>
             </div>
@@ -5665,14 +5700,17 @@ async function placeOrder(method) {
             <h1>{{ adminTabTitle }}</h1>
           </div>
           <div class="admin-account-actions">
-            <button>
-              <CircleUserRound />
-              {{ currentUser?.firstName || 'Admin' }} • {{ currentUser?.role || 'admin' }}
-            </button>
+            <div class="admin-account-badge">
+              <CircleUserRound :size="20" aria-hidden="true" />
+              <strong>{{ currentUser?.firstName || 'Admin' }}</strong>
+              <span>{{ currentUser?.role || 'admin' }}</span>
+            </div>
             <button
               class="admin-logout-button"
+              type="button"
               @click="logout"
             >
+              <LogOut :size="17" aria-hidden="true" />
               გამოსვლა
             </button>
           </div>
@@ -5849,7 +5887,7 @@ async function placeOrder(method) {
               <div>
                 <h2>შეკვეთები</h2>
                 <p>
-                  {{ ordersLoading ? 'იტვირთება...' : orderError || `${reportOrders.length} შეკვეთა არჩეულ პერიოდში` }}
+                  {{ ordersLoading ? 'იტვირთება...' : orderError || `${filteredReportOrders.length} შეკვეთა არჩეულ პერიოდში` }}
                 </p>
               </div>
               <button @click="loadOrders">განახლება</button>
@@ -5894,38 +5932,34 @@ async function placeOrder(method) {
                 </article>
               </div>
             </div>
+            <label class="order-status-filter">
+              <span>შეკვეთის სტატუსი</span>
+              <select v-model="orderStatusFilter">
+                <option value="">ყველა სტატუსი</option>
+                <option
+                  v-for="option in orderStatusOptions"
+                  :key="option.value"
+                  :value="option.value"
+                >
+                  {{ option.label }}
+                </option>
+              </select>
+            </label>
             <OrderTable
               :orders="paginatedReportOrders"
               :labels="orderTableLabels"
               show-date
               :format-date="formatOrderDate"
-              :empty-text="!ordersLoading ? 'არჩეულ პერიოდში შეკვეთები არ არის.' : ''"
+              :empty-text="ordersLoading ? '' : orderStatusFilter ? 'არჩეულ პერიოდში ამ სტატუსის შეკვეთები არ არის.' : 'არჩეულ პერიოდში შეკვეთები არ არის.'"
               @open="openAdminOrder"
             />
-            <div
-              v-if="reportOrders.length > adminPageSize"
-              class="admin-pagination"
-            >
-              <span>
-                {{ (ordersPage - 1) * adminPageSize + 1
-                }}-{{ Math.min(ordersPage * adminPageSize, reportOrders.length) }} /
-                {{ reportOrders.length }}
-              </span>
-              <div>
-                <button
-                  :disabled="ordersPage===1"
-                  @click="setAdminPage('orders', ordersPage - 1)"
-                >
-                  წინა
-                </button>
-                <button
-                  :disabled="ordersPage===ordersPageCount"
-                  @click="setAdminPage('orders', ordersPage + 1)"
-                >
-                  შემდეგი
-                </button>
-              </div>
-            </div>
+            <NumberedPagination
+              :page="ordersPage"
+              :page-count="ordersPageCount"
+              :total="filteredReportOrders.length"
+              label="შეკვეთების გვერდები"
+              @change="setAdminPage('orders', $event)"
+            />
           </div>
           <div
             v-else
@@ -6199,29 +6233,13 @@ async function placeOrder(method) {
               </div>
             </article>
           </div>
-          <div
-            v-if="apiUsers.length > adminPageSize"
-            class="admin-pagination"
-          >
-            <span>
-              {{ (usersPage - 1) * adminPageSize + 1
-              }}-{{ Math.min(usersPage * adminPageSize, apiUsers.length) }} / {{ apiUsers.length }}
-            </span>
-            <div>
-              <button
-                :disabled="usersPage===1"
-                @click="setAdminPage('users', usersPage - 1)"
-              >
-                წინა
-              </button>
-              <button
-                :disabled="usersPage===usersPageCount"
-                @click="setAdminPage('users', usersPage + 1)"
-              >
-                შემდეგი
-              </button>
-            </div>
-          </div>
+          <NumberedPagination
+            :page="usersPage"
+            :page-count="usersPageCount"
+            :total="apiUsers.length"
+            label="მომხმარებლების გვერდები"
+            @change="setAdminPage('users', $event)"
+          />
           <p
             v-if="!usersLoading && !apiUsers.length"
             class="admin-empty-text"
@@ -6254,45 +6272,61 @@ async function placeOrder(method) {
             <button type="submit" :disabled="logsDateRangeInvalid">გაფილტვრა</button>
             <button type="button" @click="clearLogsDates">გასუფთავება</button>
           </form>
-          <div class="admin-log-list">
-            <article
-              v-for="log in activityLogs"
-              :key="log.id"
-              :class="`severity-${log.severity}`"
-            >
-              <div class="admin-log-main">
-                <span>{{ formatOrderDate(log.createdAt) }}</span>
-                <strong>{{ log.message }}</strong>
-                <small>
-                  {{ log.orderNumber || 'შეკვეთის გარეშე' }}
-                  <template v-if="log.provider">• {{ log.provider }}</template>
-                  <template v-if="log.status">• {{ log.status }}</template>
-                </small>
-              </div>
-              <em>{{ log.severity }}</em>
-              <p v-if="log.details">{{ log.details }}</p>
-            </article>
+          <div v-if="activityLogs.length" class="admin-log-table-wrap">
+            <table class="admin-log-table" aria-label="მნიშვნელოვანი ლოგები">
+              <thead>
+                <tr>
+                  <th scope="col">თარიღი</th>
+                  <th scope="col">მოვლენა</th>
+                  <th scope="col">დონე</th>
+                </tr>
+              </thead>
+              <tbody>
+                <template v-for="log in activityLogs" :key="log.id">
+                  <tr
+                    class="admin-log-row"
+                    :class="`severity-${log.severity}`"
+                    @click="toggleLogDetails(log.id)"
+                  >
+                    <td>{{ formatOrderDate(log.createdAt) }}</td>
+                    <td>
+                      <button
+                        type="button"
+                        :aria-expanded="expandedLogId === log.id"
+                        :aria-controls="`log-details-${log.id}`"
+                        @click.stop="toggleLogDetails(log.id)"
+                      >
+                        <ChevronDown :size="16" aria-hidden="true" />
+                        <span>{{ log.message }}</span>
+                      </button>
+                    </td>
+                    <td><em>{{ log.severity }}</em></td>
+                  </tr>
+                  <tr
+                    v-show="expandedLogId === log.id"
+                    :id="`log-details-${log.id}`"
+                    class="admin-log-details"
+                  >
+                    <td colspan="3">
+                      <dl>
+                        <div><dt>შეკვეთა</dt><dd>{{ log.orderNumber || 'შეკვეთის გარეშე' }}</dd></div>
+                        <div v-if="log.provider"><dt>პროვაიდერი</dt><dd>{{ log.provider }}</dd></div>
+                        <div v-if="log.status"><dt>სტატუსი</dt><dd>{{ log.status }}</dd></div>
+                      </dl>
+                      <p v-if="log.details">{{ log.details }}</p>
+                    </td>
+                  </tr>
+                </template>
+              </tbody>
+            </table>
           </div>
-          <div
-            v-if="logsPage > 1 || logsHasMore"
-            class="admin-pagination"
-          >
-            <span>გვერდი {{ logsPage }}</span>
-            <div>
-              <button
-                :disabled="activityLogsLoading || logsPage===1"
-                @click="loadActivityLogs(logsPage - 1)"
-              >
-                წინა
-              </button>
-              <button
-                :disabled="activityLogsLoading || !logsHasMore"
-                @click="loadActivityLogs(logsPage + 1)"
-              >
-                შემდეგი
-              </button>
-            </div>
-          </div>
+          <NumberedPagination
+            :page="logsPage"
+            :page-count="logsPage + Number(logsHasMore)"
+            :disabled="activityLogsLoading"
+            label="ლოგების გვერდები"
+            @change="loadActivityLogs"
+          />
           <p
             v-if="!activityLogsLoading && !activityLogsError && !activityLogs.length"
             class="admin-empty-text"
@@ -6478,12 +6512,15 @@ async function placeOrder(method) {
           v-else-if="adminTab==='discounts'"
           class="admin-panel"
         >
-          <div class="panel-head">
+          <div class="panel-head admin-discounts-head">
             <div>
               <h2>ფასდაკლებები</h2>
               <p>აირჩიე ბაზაში დამატებული პროდუქტი და მიუთითე ფასდაკლებული ფასი</p>
+              <span class="admin-discount-count">სულ {{ discountProducts.length.toLocaleString() }} ჩანაწერი</span>
             </div>
-            <button @click="openDiscountForm()">+ აქცია</button>
+            <button class="admin-add-discount" type="button" @click="openDiscountForm()">
+              + აქციის დამატება
+            </button>
           </div>
           <form
             v-if="showDiscountForm"
