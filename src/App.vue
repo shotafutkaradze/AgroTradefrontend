@@ -2,10 +2,11 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import {
   ArrowLeft, ArrowRight, Check, ChevronDown, ChevronRight, ChevronUp, CircleUserRound, Copy, CreditCard, GripVertical,
-  Clock3, Heart, Leaf, LogOut, MapPin, Menu, Minus, PackageCheck, Pencil, Phone, Plus,
+  Clock3, Heart, Leaf, LogOut, Mail, MapPin, Menu, Minus, PackageCheck, Pencil, Phone, Play, Plus,
   Scale, Search, ShieldCheck, ShoppingBag, SlidersHorizontal, Trash2, Truck, X, Zap
 } from 'lucide-vue-next'
 import StatusBadge from './components/StatusBadge.vue'
+import MediaLibrary from './components/MediaLibrary.vue'
 import ConfirmModal from './components/ConfirmModal.vue'
 import ExistingPhotoPicker from './components/ExistingPhotoPicker.vue'
 import NumberedPagination from './components/NumberedPagination.vue'
@@ -248,6 +249,7 @@ const productForm = ref({
   id: null,
   name: '',
   sku: '',
+    videoUrl: '',
   price: '',
   regularPrice: '',
   salePrice: '',
@@ -275,10 +277,10 @@ const specificationPresets = {
 }
 
 const categories = computed(() => {
-  return apiCategories.value.map(category => ({
+  return (showAllCategories.value ? flatCategories.value : apiCategories.value).map(category => ({
     name: category.name,
     image: category.imageUrl || categoryImage(category.name),
-    count: category.productCount ?? countCategoryProducts(category.name)
+    count: countCategoryTreeProducts(category)
   }))
 })
 const flatCategories = computed(() => flattenCategories(apiCategories.value))
@@ -322,6 +324,51 @@ const selectedCatalogCategory = computed(() => {
 const cartItems = ref(readStoredCart())
 
 const products = computed(() => adminProducts.value)
+const adminQuery = ref('')
+const matchingProducts = computed(() => {
+  const query = adminQuery.value.trim().toLowerCase()
+  return products.value.filter(p => [p.name, p.sku, p.brand, p.category, p.backendId]
+    .some(value => String(value ?? '').toLowerCase().includes(query)))
+})
+const expandedDescription = ref(false)
+const aboutExpanded = ref(false)
+const partnerNames = ['GS FixTop', 'Pandora', 'Hiromiki', 'Buffalo', 'Maybach Tools', 'Bartech',
+  'Dragon', 'Farmate', 'Royal Partner', 'Karman', 'Amur', 'Barbaros', 'Agri']
+const partners = computed(() => {
+  const normalize = name => name.toLowerCase().replace(/\s+/g, '').replace(/^gsfixtop$/, 'fixtop')
+  return partnerNames.map(name => ({
+    name, brand: brands.value.find(brand => normalize(brand) === normalize(name))
+  }))
+})
+const showAllCategories = ref(false)
+const productLink = p => pageUrl({ page: 'product', productId: p.id, productName: p.name }, appBaseUrl)
+const selectedVideo = computed(() => productVideo(selectedProduct.value?.videoUrl))
+
+function productVideo(value) {
+  if (!value) return null
+  let url
+  try { url = new URL(value) } catch { return null }
+  if (url.protocol !== 'https:' || url.username || url.password || url.port) return null
+  const host = url.hostname.replace(/^(www|m)\./, '')
+  const [type, token] = url.pathname.split('/').filter(Boolean)
+  const id = host === 'youtu.be' ? type : host === 'youtube.com'
+    ? (type === 'watch' ? url.searchParams.get('v') : ['embed','shorts','live'].includes(type) ? token : '')
+    : ''
+  if (id && /^[a-zA-Z0-9_-]{11}$/.test(id)) {
+    return { name: 'YouTube', href: 'https://youtu.be/' + id, embed: 'https://www.youtube-nocookie.com/embed/' + id + '?autoplay=1&playsinline=1' }
+  }
+  if (host === 'fb.watch' && type || host === 'facebook.com' &&
+      (/\/(videos|reel)\/(?:[^/]+\/)?\d+/.test(url.pathname) || type === 'watch' && url.searchParams.has('v') || type === 'share' && ['v','r'].includes(token))) {
+    return { name: 'Facebook', href: url.href, embed: host === 'fb.watch' || type === 'share' ? '' :
+      'https://www.facebook.com/plugins/video.php?autoplay=true&show_text=false&href=' + encodeURIComponent(url.href) }
+  }
+  return null
+}
+
+function movePhoto(index, offset) {
+  const photos = productForm.value.imagePreviews
+  photos.splice(index + offset, 0, photos.splice(index, 1)[0])
+}
 const allProducts = computed(() => apiProducts.value)
 const discountProducts = computed(() => products.value.filter(product => !product.isHidden && product.oldPrice))
 const heroOfferProducts = computed(() => {
@@ -380,6 +427,7 @@ function sortByStockPriority(a, b) {
     || a.name.localeCompare(b.name, 'ka')
 }
 
+const brandLabel = name => /^fix\s*top$/i.test(name.trim()) ? 'FixTop' : name
 const brands = computed(() => apiBrands.value.map(brand => brand.name))
 const brandFilterOptions = computed(() => [...new Set(['ყველა', ...brands.value, selectedBrand.value, 'სხვა'])])
 const openFaq = ref(0)
@@ -519,7 +567,7 @@ const filteredProducts = computed(() => allProducts.value.filter(p => {
   if (sortBy.value === 'price-high') return b.price - a.price
   if (sortBy.value === 'discount') return (b.oldPrice ? b.oldPrice - b.price : 0) - (a.oldPrice ? a.oldPrice - a.price : 0)
   if (sortBy.value === 'new') return (b.sortKey ?? 0) - (a.sortKey ?? 0)
-  return (b.sortKey ?? 0) - (a.sortKey ?? 0)
+  return a.randomRank - b.randomRank
 }))
 const displayedProducts = computed(() => filteredProducts.value.slice(0, visibleCount.value))
 const searchResults = computed(() => search.value.trim().length < 2 ? [] : allProducts.value.filter(p => p.name.toLowerCase().includes(search.value.trim().toLowerCase()) || p.category.toLowerCase().includes(search.value.trim().toLowerCase())).slice(0, 6))
@@ -587,7 +635,7 @@ const selectedProductImages = computed(() => {
   const images = selectedProduct.value.imageUrls?.length
     ? selectedProduct.value.imageUrls
     : [selectedProduct.value.image]
-  return images.filter(Boolean).slice(0, 3)
+  return images.filter(Boolean).slice(0, 5)
 })
 const selectedProductImage = computed(() => {
   return selectedProductImages.value[selectedProductImageIndex.value] || selectedProduct.value?.image || productImageFallback
@@ -630,6 +678,7 @@ const orderStatusOptions = [
 const adminNavItems = computed(() => [
   { id: 'overview', label: '▦ მიმოხილვა' },
   { id: 'products', label: '▣ პროდუქტები', count: products.value.length },
+  { id: 'media', label: '▧ მედიათეკა' },
   { id: 'orders', label: '▤ შეკვეთები', count: apiOrders.value.length },
   { id: 'users', label: '◉ მომხმარებლები', count: apiUsers.value.length },
   { id: 'logs', label: '☷ ლოგები' },
@@ -638,9 +687,10 @@ const adminNavItems = computed(() => [
   { id: 'discounts', label: '％ ფასდაკლებები' },
   { id: 'stock', label: '▧ მარაგები' }
   // { id: 'settings', label: '⚙ პარამეტრები' }
-].filter(item => item.id !== 'users' || canManageUsers.value))
+].filter(item => !['users', 'media'].includes(item.id) || canManageUsers.value))
 const adminTabTitle = computed(() => ({
   overview: 'მიმოხილვა',
+  media: 'მედიათეკა',
   products: 'პროდუქტები',
   orders: 'შეკვეთები',
   users: 'მომხმარებლები',
@@ -836,6 +886,7 @@ const orderReportStats = computed(() => [
     note: 'ბანკის სტატუსითაც ითვლება'
   }
 ])
+const categoriesById = computed(() => new Map(flatCategories.value.map(item => [String(item.id), item.name.trim()])))
 const activeCategoryNames = computed(() => {
   if (activeCategory.value === 'ყველა') return []
   const category = flatCategories.value.find(item => item.name === activeCategory.value)
@@ -881,6 +932,7 @@ function mapApiProduct(product) {
     id: `db-${product.id}`,
     backendId: product.id,
     sortKey: product.id,
+    randomRank: Math.random(),
     name: product.name || product.slug || `პროდუქტი #${product.id}`,
     category,
     categoryNames,
@@ -897,6 +949,7 @@ function mapApiProduct(product) {
     brandId: product.brandId || product.brand?.id || '',
     brand: product.brand?.name || '',
     sku: product.sku || '',
+    videoUrl: product.videoUrl || '',
     shortDescription: product.shortDescription || '',
     specificationsJson: product.specificationsJson || '',
     isHidden: Boolean(product.isHidden),
@@ -920,7 +973,7 @@ function productBadge(product) {
 
 function stockLabel(product) {
   const stock = Number(product?.stock ?? 0)
-  return stock > 0 ? `მარაგშია — ${stock} ცალი` : 'არ არის მარაგში'
+  return stock <= 0 ? 'არ არის მარაგში' : stock < 10 ? 'მარაგი იწურება' : 'მარაგშია'
 }
 
 function flattenCategories(items, level = 0) {
@@ -936,7 +989,7 @@ function countCategoryProducts(name) {
 
 function categoryDescendantNames(category) {
   return [
-    category.name,
+    category.name.trim(),
     ...(category.children || []).flatMap(child => categoryDescendantNames(child))
   ]
 }
@@ -980,7 +1033,8 @@ function parseCategoryNames(product) {
 
 function productMatchesCategories(product, names) {
   const productCategories = product.categoryNames?.length ? product.categoryNames : [product.category]
-  return productCategories.some(categoryName => names.includes(categoryName))
+  const assigned = categoriesById.value.get(String(product.categoryId))
+  return (assigned && names.includes(assigned)) || productCategories.some(categoryName => names.includes(categoryName))
 }
 
 function catalogIcon(index) {
@@ -992,8 +1046,9 @@ function setCatalogPreview(category) {
 }
 
 function selectFilterCategory(name) {
-  activeCategory.value = name
-  visibleCount.value = 12
+  setCatalogView({ category: name })
+  loadCatalog()
+  rememberPage()
 }
 
 function toggleFilterCategory(category) {
@@ -1447,8 +1502,18 @@ watch(() => currentUser.value?.token, () => {
   logsPage.value = 1
 })
 
+async function refreshAfterMediaRemoval(keys) {
+  const removed = url => keys.some(key => url?.split(/[?#]/)[0].endsWith('/uploads/' + key))
+  if (removed(categoryForm.value.imageUrl)) categoryForm.value.imageUrl = ''
+  selectedAdminOrder.value = null
+  await Promise.all([loadCategories(), loadProducts(), loadOrders()])
+  for (const item of cartItems.value) {
+    if (removed(item.image)) item.image = apiProducts.value.find(p => p.id === item.id)?.image || productImageFallback
+  }
+}
+
 function selectAdminTab(tab) {
-  if (tab === 'users' && !canManageUsers.value) return
+  if (['users','media'].includes(tab) && !canManageUsers.value) return
 
   adminTab.value = tab
   if (tab === 'orders') loadOrders()
@@ -1460,7 +1525,7 @@ watch(canManageUsers, allowed => {
   if (allowed) return
 
   apiUsers.value = []
-  if (adminTab.value === 'users') adminTab.value = 'overview'
+  if (['users','media'].includes(adminTab.value)) adminTab.value = 'overview'
 })
 
 function openAuth(mode = 'login') {
@@ -1924,6 +1989,7 @@ async function refundAdminOrder() {
 }
 
 async function saveProduct() {
+  if (productForm.value.videoUrl && !productVideo(productForm.value.videoUrl)) return
   if (!productForm.value.name.trim()) return
 
   productSaving.value = true
@@ -1938,7 +2004,9 @@ async function saveProduct() {
   const hasDiscount = basePrice > 0 && salePrice > 0 && salePrice < basePrice
   formData.append('name', productForm.value.name)
   formData.append('stockStatus', 'instock')
-  if (productForm.value.sku) formData.append('sku', productForm.value.sku)
+  const sku = productForm.value.sku.trim()
+  if (sku) formData.append('sku', sku)
+  formData.append('videoUrl', productForm.value.videoUrl.trim())
   if (basePrice > 0) formData.append('price', String(hasDiscount ? salePrice : basePrice))
   if (hasDiscount) {
     formData.append('regularPrice', String(basePrice))
@@ -1949,8 +2017,13 @@ async function saveProduct() {
   if (productForm.value.categoryId) formData.append('categoryId', productForm.value.categoryId)
   if (productForm.value.categoryNames) formData.append('categoryNames', productForm.value.categoryNames)
   if (productForm.value.imageUrl) formData.append('imageUrl', productForm.value.imageUrl)
-  formData.append('imageUrlsJson', JSON.stringify(productForm.value.imageUrls.slice(0, 3)))
-  productForm.value.imageFiles.slice(0, Math.max(0, 3 - productForm.value.imageUrls.length)).forEach(file => {
+  formData.append('imageUrlsJson', JSON.stringify(productForm.value.imageUrls.slice(0, 5)))
+  const form = productForm.value
+  for (const photo of form.imagePreviews) {
+    const index = photo.existing ? form.imageUrls.indexOf(photo.url) : form.imageUrls.length + form.imageFiles.indexOf(photo.file)
+    formData.append('imageOrder', String(index))
+  }
+  productForm.value.imageFiles.slice(0, Math.max(0, 5 - productForm.value.imageUrls.length)).forEach(file => {
     formData.append('images', file)
   })
   if (productForm.value.shortDescription) formData.append('shortDescription', productForm.value.shortDescription)
@@ -1990,6 +2063,7 @@ function resetProductForm() {
     id: null,
     name: '',
     sku: '',
+    videoUrl: '',
     price: '',
     regularPrice: '',
     salePrice: '',
@@ -2033,6 +2107,7 @@ function editProduct(product, { duplicate = false } = {}) {
     id: duplicate ? null : product.backendId,
     name: product.name || '',
     sku: duplicate ? '' : product.sku || '',
+    videoUrl: product.videoUrl || '',
     price: product.oldPrice || product.price || '',
     regularPrice: '',
     salePrice: duplicate && product.oldPrice ? product.price : '',
@@ -2133,6 +2208,7 @@ function buildProductDiscountPayload(product, salePrice = null, regularPrice = n
   if (product.categoryId) formData.append('categoryId', product.categoryId)
   if (product.category) formData.append('categoryNames', product.category)
   if (product.shortDescription) formData.append('shortDescription', product.shortDescription)
+  if (product.videoUrl) formData.append('videoUrl', product.videoUrl)
   if (product.specificationsJson) formData.append('specificationsJson', product.specificationsJson)
   formData.append('imageUrlsJson', JSON.stringify(product.imageUrls || []))
   return formData
@@ -2189,7 +2265,7 @@ async function removeDiscount(product) {
 
 function setProductImage(event) {
   const files = Array.from(event.target.files || [])
-  const availableSlots = Math.max(0, 3 - productForm.value.imagePreviews.length)
+  const availableSlots = Math.max(0, 5 - productForm.value.imagePreviews.length)
   const acceptedFiles = files.slice(0, availableSlots)
 
   productForm.value.imageFiles.push(...acceptedFiles)
@@ -2217,7 +2293,7 @@ function removeProductImage(index) {
 
 function selectExistingProductPhoto(url) {
   const form = productForm.value
-  if (form.imagePreviews.length >= 3 || form.imageUrls.includes(url)) return
+  if (form.imagePreviews.length >= 5 || form.imageUrls.includes(url)) return
 
   form.imagePreviews.splice(form.imageUrls.length, 0, { url, existing: true })
   form.imageUrls.push(url)
@@ -2229,7 +2305,7 @@ function parseProductImageUrls(value) {
     .split('|')
     .map(url => url.trim())
     .filter(Boolean)
-    .slice(0, 3)
+    .slice(0, 5)
 }
 
 function useFallbackImage(event) {
@@ -2556,6 +2632,7 @@ function openCompare() {
 
 function showProduct(product) {
   selectedProduct.value = product
+  expandedDescription.value = false
   detailQty.value = 1
   selectedProductImageIndex.value = 0
   detailTab.value = 'description'
@@ -2782,13 +2859,13 @@ function addToCart(product, qty = 1) {
   const existingItem = cartItems.value.find(item => item.id === product.id)
   if (existingItem) {
     if (existingItem.qty + quantity > stock) {
-      orderError.value = `მარაგში მხოლოდ ${stock} ცალია.`
+      orderError.value = 'მოთხოვნილი რაოდენობა მარაგში არ არის.'
       return
     }
     existingItem.qty += quantity
   } else {
     if (quantity > stock) {
-      orderError.value = `მარაგში მხოლოდ ${stock} ცალია.`
+      orderError.value = 'მოთხოვნილი რაოდენობა მარაგში არ არის.'
       return
     }
     cartItems.value = [...cartItems.value, { ...product, qty: quantity }]
@@ -3376,10 +3453,10 @@ async function placeOrder(method) {
                 პროდუქტი
               </b>
             </div>
-            <button
+            <a
               v-for="product in searchResults"
               :key="product.id"
-              @click="openSearchProduct(product)"
+                :href="productLink(product)" @click.left.exact.prevent="openSearchProduct(product)"
             >
               <img :src="product.image" />
               <span>
@@ -3388,7 +3465,7 @@ async function placeOrder(method) {
               </span>
               <b>{{product.price.toLocaleString()}} ₾</b>
               <ChevronRight :size="16" />
-            </button>
+            </a>
             <div
               v-if="!productsLoading && !searchResults.length"
               class="search-empty"
@@ -3467,7 +3544,7 @@ async function placeOrder(method) {
           href="#"
           @click.prevent="scrollToSection('service-info')"
         >
-          ჩვენს შესახებ
+          ჩვენ შესახებ
         </a>
         <a
           href="/contact"
@@ -3568,11 +3645,11 @@ async function placeOrder(method) {
         aria-label="ტექნიკა თქვენი მეურნეობისთვის"
       >
         <div class="hero-visual">
-          <button
+          <a
             v-if="heroOfferProduct"
             class="hero-product-visual"
             :aria-label="`${heroOfferProduct.name} — შეთავაზების ნახვა`"
-            @click="openProductPage(heroOfferProduct)"
+            :href="productLink(heroOfferProduct)" @click.left.exact.prevent="openProductPage(heroOfferProduct)"
           >
             <img
               :key="heroOfferProduct.id"
@@ -3582,7 +3659,7 @@ async function placeOrder(method) {
               decoding="async"
               @error="useFallbackImage"
             />
-          </button>
+          </a>
           <img
             v-else
             :src="publicAssetUrl('category-images/traqtorebi.jpg')"
@@ -3617,14 +3694,14 @@ async function placeOrder(method) {
           v-if="heroOfferProduct"
           class="hero-slide-caption"
         >
-          <button
+          <a
             class="hero-slide-product"
-            @click="openProductPage(heroOfferProduct)"
+            :href="productLink(heroOfferProduct)" @click.left.exact.prevent="openProductPage(heroOfferProduct)"
           >
             <span>−{{ discountPercent(heroOfferProduct) }}%</span>
             {{ heroOfferProduct.name }}
             <ArrowRight :size="16" />
-          </button>
+          </a>
           <div
             v-if="heroOfferProducts.length > 1"
             class="hero-slide-dots"
@@ -3687,9 +3764,9 @@ async function placeOrder(method) {
           </div>
           <a
             href="#"
-            @click.prevent="openProductsPage('ყველა')"
+            @click.prevent="showAllCategories = !showAllCategories"
           >
-            ყველა კატეგორია
+            {{ showAllCategories ? 'ძირითადი კატეგორიები' : 'ყველა კატეგორია' }}
             <ArrowRight :size="18" />
           </a>
         </div>
@@ -3762,10 +3839,10 @@ async function placeOrder(method) {
               >
                 −{{ discountPercent(product) }}%
               </span>
-              <button
+              <a
                 class="home-product-open"
                 :aria-label="product.name"
-                @click="openProductPage(product)"
+                :href="productLink(product)" @click.left.exact.prevent="openProductPage(product)"
               >
                 <img
                   :src="product.image"
@@ -3773,7 +3850,7 @@ async function placeOrder(method) {
                   loading="lazy"
                   @error="useFallbackImage"
                 />
-              </button>
+              </a>
               <button
                 class="home-wish"
                 :class="{active: wishlist.has(product.id)}"
@@ -3787,14 +3864,14 @@ async function placeOrder(method) {
             <div class="home-product-info">
               <small>{{ product.category }}</small>
               <h3>
-                <button @click="openProductPage(product)">{{ product.name }}</button>
+                <h3><a :href="productLink(product)" @click.left.exact.prevent="openProductPage(product)">{{ product.name }}</a></h3>
               </h3>
               <p
                 class="home-stock"
                 :class="{out: !isInStock(product)}"
               >
                 <span></span>
-                {{ isInStock(product) ? 'მარაგშია' : 'არ არის მარაგში' }}
+                {{ stockLabel(product) }}
               </p>
               <div class="home-product-bottom">
                 <div>
@@ -3845,24 +3922,24 @@ async function placeOrder(method) {
               <span class="offer-discount">−{{ discountPercent(product) }}%</span>
               <small>{{ product.category }}</small>
               <h3>
-                <button @click="openProductPage(product)">{{ product.name }}</button>
+                <h3><a :href="productLink(product)" @click.left.exact.prevent="openProductPage(product)">{{ product.name }}</a></h3>
               </h3>
               <div class="offer-price">
                 <strong>{{ product.price.toLocaleString() }} ₾</strong>
                 <del>{{ product.oldPrice.toLocaleString() }} ₾</del>
               </div>
-              <button
+              <a
                 class="offer-link"
-                @click="openProductPage(product)"
+                :href="productLink(product)" @click.left.exact.prevent="openProductPage(product)"
               >
                 შეთავაზების ნახვა
                 <ArrowRight :size="17" />
-              </button>
+              </a>
             </div>
-            <button
+            <a
               class="offer-image"
               :aria-label="product.name"
-              @click="openProductPage(product)"
+                :href="productLink(product)" @click.left.exact.prevent="openProductPage(product)"
             >
               <img
                 :src="product.image"
@@ -3870,7 +3947,7 @@ async function placeOrder(method) {
                 loading="lazy"
                 @error="useFallbackImage"
               />
-            </button>
+            </a>
           </article>
         </div>
       </section>
@@ -3896,7 +3973,7 @@ async function placeOrder(method) {
                 :tabindex="group === 2 ? -1 : undefined"
                 @click.left.exact.prevent="openProductsPage('ყველა', false, brand)"
               >
-                {{ brand }}
+                {{ brandLabel(brand) }}
               </a>
             </div>
           </div>
@@ -3915,9 +3992,9 @@ async function placeOrder(method) {
           <strong>{{ categories.length.toLocaleString() }}</strong>
           <span>კატეგორია</span>
         </div>
-        <div v-if="catalogLoaded">
-          <strong>{{ allProducts.length.toLocaleString() }}</strong>
-          <span>პროდუქტი კატალოგში</span>
+        <div>
+          <strong>1200+</strong>
+          <span>პროდუქტი</span>
         </div>
       </div>
 
@@ -3934,8 +4011,8 @@ async function placeOrder(method) {
             <Phone :size="18" />
             დარეკვა
           </a>
-          <button @click="openProductsPage('მოტობლოკები')">
-            მოტობლოკების ნახვა
+          <button @click="openProductsPage('ყველა')">
+            პროდუქტების ნახვა
             <ArrowRight :size="17" />
           </button>
         </div>
@@ -3965,7 +4042,7 @@ async function placeOrder(method) {
               v-for="cat in topCategoryTabs"
               :key="cat"
               :class="{active: activeCategory === cat}"
-              @click="activeCategory = cat"
+              @click="selectFilterCategory(cat)"
             >
               {{ cat }}
             </button>
@@ -3981,8 +4058,9 @@ async function placeOrder(method) {
             >
               <div
                 class="product-media"
-                @click="openProductPage(product)"
+
               >
+                    <a class="product-hit" :aria-label="product.name" :href="productLink(product)" @click.left.exact.prevent="openProductPage(product)"></a>
                 <span
                   class="badge"
                   :class="{ out: !isInStock(product) }"
@@ -4003,7 +4081,7 @@ async function placeOrder(method) {
               </div>
               <div class="product-info">
                 <small>{{ product.category }}</small>
-                <h3 @click="openProductPage(product)">{{ product.name }}</h3>
+                <h3><a :href="productLink(product)" @click.left.exact.prevent="openProductPage(product)">{{ product.name }}</a></h3>
                 <div class="card-trust">
                   <span>განვადება</span>
                   <span>გარანტია</span>
@@ -4061,7 +4139,7 @@ async function placeOrder(method) {
             <button v-if="productsError" @click="loadCatalog">ხელახლა ცდა</button>
           </p>
           <div
-            v-else
+            v-else-if="!filteredProducts.length"
             class="empty-state"
           >
             <Search />
@@ -4123,47 +4201,47 @@ async function placeOrder(method) {
             <span class="eyebrow">თქვენი პარტნიორი სოფლის მეურნეობაში</span>
             <h2>ჩვენ შესახებ</h2>
             <p>
-              „აგრო თრეიდი“ 2019 წლიდან აწვდის ქართულ ბაზარს სასოფლო-სამეურნეო ტექნიკას, სათადარიგო
-              ნაწილებსა და პრაქტიკულ კონსულტაციას. ვარჩევთ ტექნიკას ისე, რომ მოერგოს რეალურ
-              სამუშაოს, ბიუჯეტს და სეზონს.
+              შპს „აგრო თრეიდი“ 2019 წლიდან საქართველოში სასოფლო-სამეურნეო ტექნიკასა და
+              სათადარიგო ნაწილებს ყიდის. ჩვენი გუნდი დაგეხმარებათ შეარჩიოთ ტექნიკა
+              როგორც პატარა ბაღისთვის, ისე დიდი ფერმერული მეურნეობისთვის.
             </p>
+            <button class="about-toggle" :aria-expanded="aboutExpanded" aria-controls="about-details" @click="aboutExpanded = !aboutExpanded">
+              {{ aboutExpanded ? 'შემოკლება' : 'სრულად' }}
+              <ChevronDown :size="16" aria-hidden="true" />
+            </button>
           </div>
           <div class="about-highlight">
             <strong>{{ companyYearsOnMarket }}+</strong>
             <span>წელი ბაზარზე</span>
           </div>
-          <div class="about-cards">
+          <div v-show="aboutExpanded" id="about-details" class="about-cards">
             <article>
               <h3>რას გთავაზობთ</h3>
-              <p>
-                მოტობლოკები, კულტივატორები, ტრაქტორები, ბაღის ტექნიკა, სათიბები, სათადარიგო ნაწილები
-                და სერვისი.
-              </p>
+              <ul>
+                <li>ბენზინისა და დიზელის მოტობლოკები, 7–13 ცხენის ძალის და უფრო მძლავრი მოდელები</li>
+                <li>მისაბმელები, მარცვლეულის საფქვავები და საწველი აპარატები</li>
+                <li>ბალახის სათიბები, მიწის ბურღები და ბენზოხერხები</li>
+                <li>წყლის ტუმბოები, შესაწამლი და შესადუღებელი აპარატები</li>
+                <li>ძრავები და ორიგინალი სათადარიგო ნაწილები</li>
+              </ul>
+              <a :href="pageUrl({ page: 'products' }, appBaseUrl)" @click.left.exact.prevent="openProductsPage('ყველა')">პროდუქტების ნახვა →</a>
             </article>
             <article>
-              <h3>რატომ ჩვენ</h3>
-              <p>
-                გამოცდილი გუნდი, სანდო ბრენდები, ხელმისაწვდომი პირობები და მხარდაჭერა შეძენის
-                შემდეგაც.
-              </p>
+              <h3>კონსულტაცია და მომსახურება</h3>
+              <p>ტექნიკა პირდაპირ მწარმოებლებისგან შემოგვაქვს. შეძენამდე უფასოდ გაგიწევთ კონსულტაციას, აგიხსნით გარანტიის პირობებს და შეძენის შემდეგაც დაგეხმარებით ტექნიკურ მომსახურებაში.</p>
+              <p>ჩვენი მაღაზიები თბილისში, ზესტაფონსა და ოკამშია. შეკვეთებს მთელი საქართველოს მასშტაბით ვაწვდით.</p>
+              <a href="#branches">ფილიალების ნახვა →</a>
+              <a href="tel:+995598850503">დაგვიკავშირდით →</a>
             </article>
             <article>
-              <h3>ფილიალები</h3>
-              <p>
-                თბილისი — წერეთლის გამზ. N147
-                <br />
-                ზესტაფონი — რუსთაველის ქ. N60
-                <br />
-                ოკამი — მე-40 კმ
-              </p>
+              <h3>პარტნიორები</h3>
+              <div class="partner-list">
+                <template v-for="partner in partners" :key="partner.name">
+                  <a v-if="partner.brand" :href="pageUrl({ page: 'products', brand: partner.brand }, appBaseUrl)" @click.left.exact.prevent="openProductsPage('ყველა', false, partner.brand)">{{ partner.name }}</a>
+                  <span v-else>{{ partner.name }}</span>
+                </template>
+              </div>
             </article>
-          </div>
-          <div
-            v-if="brands.length"
-            class="about-brands"
-          >
-            <span>ბრენდები</span>
-            <p>{{ brands.join(', ') }}</p>
           </div>
         </div>
       </section>
@@ -4172,15 +4250,11 @@ async function placeOrder(method) {
         <div>
           <span class="eyebrow">ხშირი კითხვები</span>
           <h2>ყველაფერი, რაც შეძენამდე უნდა იცოდე</h2>
-          <p>ვერ იპოვე პასუხი? დაგვირეკე და ჩვენი კონსულტანტი დაგეხმარება.</p>
-          <a href="tel:+995598850503">
-            <Phone :size="17" />
-            +995 598 850 503
-          </a>
+
         </div>
         <div class="faq-list">
           <article
-            v-for="(faq, index) in [['რამდენ ხანში ხდება მიწოდება?', 'თბილისში შეკვეთა ბარდება 1–2 სამუშაო დღეში, რეგიონებში — 2–4 სამუშაო დღეში.'],['აქვს თუ არა ტექნიკას გარანტია?', 'დიახ, ყველა ტექნიკას ახლავს ოფიციალური გარანტია. ვადა დამოკიდებულია კონკრეტულ ბრენდსა და მოდელზე.'],['შესაძლებელია ადგილზე კონსულტაცია?', 'რა თქმა უნდა. ჩვენს შოურუმში სპეციალისტი ტექნიკას ადგილზე გაჩვენებთ და შერჩევაში დაგეხმარებათ.'],['გაქვთ სათადარიგო ნაწილები და სერვისი?', 'დიახ, გვაქვს როგორც საგარანტიო სერვისი, ისე ყველაზე მოთხოვნადი სათადარიგო ნაწილები.']]"
+            v-for="(faq, index) in [['რამდენ ხანში ხდება მიწოდება?', 'მიწოდების ვადაა 3 სამუშაო დღე.'],['აქვს თუ არა ტექნიკას გარანტია?', 'დიახ, ყველა ტექნიკას ახლავს ოფიციალური გარანტია. ვადა დამოკიდებულია კონკრეტულ ბრენდსა და მოდელზე.'],['გაქვთ სათადარიგო ნაწილები და სერვისი?', 'დიახ, გვაქვს როგორც საგარანტიო სერვისი, ისე ყველაზე მოთხოვნადი სათადარიგო ნაწილები.'],['შესაძლებელია ადგილზე კონსულტაცია?', 'რა თქმა უნდა. ჩვენს შოურუმში სპეციალისტი ტექნიკას ადგილზე გაჩვენებთ და შერჩევაში დაგეხმარებათ.']]"
             :key="faq[0]"
             :class="{open:openFaq===index}"
           >
@@ -4193,98 +4267,7 @@ async function placeOrder(method) {
         </div>
       </section>
 
-      <section
-        class="contact-section wrap"
-        id="contact"
-      >
-        <div>
-          <span class="eyebrow light">კონტაქტი</span>
-          <h2>გვეწვიე ან დაგვიკავშირდი</h2>
-          <p>შოურუმში ადგილზე ნახავ ტექნიკას, მიიღებ კონსულტაციას და შეარჩევ სწორ მოდელს.</p>
-        </div>
-        <div class="contact-card">
-          <div class="contact-main-links">
-            <a
-              class="contact-phone"
-              href="tel:+995598850503"
-            >
-              <Phone :size="19" />
-              +995 598 850 503
-            </a>
-            <a href="mailto:agrotradegeo@gmail.com">Email: agrotradegeo@gmail.com</a>
-          </div>
-          <div
-            class="contact-socials"
-            aria-label="სოციალური ქსელები"
-          >
-            <a
-              href="https://www.facebook.com/AGROTRADEGEO"
-              target="_blank"
-              rel="noopener"
-            >
-              Facebook
-            </a>
-            <a
-              href="https://www.instagram.com/agrotradegeo/"
-              target="_blank"
-              rel="noopener"
-            >
-              Instagram
-            </a>
-            <a
-              href="https://www.tiktok.com/@agro.trade3"
-              target="_blank"
-              rel="noopener"
-            >
-              TikTok
-            </a>
-          </div>
-          <div class="contact-locations">
-            <p>
-              <MapPin :size="16" />
-              <span>
-                <strong>თბილისი</strong>
-                წერეთლის გამზ. N147
-                <a
-                  href="https://maps.app.goo.gl/PvjEHT4oDRApxGAeA"
-                  target="_blank"
-                  rel="noopener"
-                >
-                  რუკაზე ნახვა
-                </a>
-              </span>
-            </p>
-            <p>
-              <MapPin :size="16" />
-              <span>
-                <strong>ოკამი</strong>
-                თბილისი-სენაკი-ლესელიძის მე-40 კილომეტრი
-                <a
-                  href="https://maps.app.goo.gl/3NDu29YprotRacKc9"
-                  target="_blank"
-                  rel="noopener"
-                >
-                  რუკაზე ნახვა
-                </a>
-              </span>
-            </p>
-            <p>
-              <MapPin :size="16" />
-              <span>
-                <strong>ზესტაფონი</strong>
-                რუსთაველის ქ. N60
-                <a
-                  href="https://maps.app.goo.gl/BevpdezxUeabjfyn9"
-                  target="_blank"
-                  rel="noopener"
-                >
-                  რუკაზე ნახვა
-                </a>
-              </span>
-            </p>
-          </div>
-        </div>
-      </section>
+
     </main>
 
     <main
@@ -4409,7 +4392,7 @@ async function placeOrder(method) {
                     :class="{active:selectedBrand===brand}"
                     @click="selectCatalogBrand(brand)"
                   >
-                    {{ brand }}
+                    {{ brandLabel(brand) }}
                   </button>
                 </div>
               </section>
@@ -4440,7 +4423,7 @@ async function placeOrder(method) {
                   v-model="sortBy"
                   @change="visibleCount=12"
                 >
-                  <option value="popular">პოპულარული</option>
+                  <option value="popular">შემთხვევითი</option>
                   <option value="price-low">იაფიდან ძვირისკენ</option>
                   <option value="price-high">ძვირიდან იაფისკენ</option>
                   <option value="discount">ფასდაკლებით</option>
@@ -4460,7 +4443,7 @@ async function placeOrder(method) {
                   v-for="cat in topCategoryTabs"
                   :key="cat"
                   :class="{active: activeCategory === cat}"
-                  @click="activeCategory = cat; visibleCount = 12"
+                  @click="selectFilterCategory(cat)"
                 >
                   {{ cat }}
                 </button>
@@ -4476,8 +4459,9 @@ async function placeOrder(method) {
                 >
                   <div
                     class="product-media"
-                    @click="openProductPage(product)"
+
                   >
+                    <a class="product-hit" :aria-label="product.name" :href="productLink(product)" @click.left.exact.prevent="openProductPage(product)"></a>
                     <span
                       class="badge"
                       :class="{ out: !isInStock(product) }"
@@ -4498,7 +4482,7 @@ async function placeOrder(method) {
                   </div>
                   <div class="product-info">
                     <small>{{ product.category }}</small>
-                    <h3 @click="openProductPage(product)">{{ product.name }}</h3>
+                <h3><a :href="productLink(product)" @click.left.exact.prevent="openProductPage(product)">{{ product.name }}</a></h3>
                     <div class="card-trust">
                       <span>განვადება</span>
                       <span>გარანტია</span>
@@ -4558,7 +4542,7 @@ async function placeOrder(method) {
                 <button v-if="productsError" @click="loadCatalog">ხელახლა ცდა</button>
               </p>
               <div
-                v-else
+                v-else-if="!filteredProducts.length"
                 class="empty-state"
               >
                 <Search />
@@ -4621,19 +4605,23 @@ async function placeOrder(method) {
         <ArrowLeft :size="18" />
         პროდუქტებზე დაბრუნება
       </button>
-      <div class="breadcrumbs">
-        მთავარი
-        <ChevronRight :size="14" />
-        {{ selectedProduct.category }}
-        <ChevronRight :size="14" />
-        {{ selectedProduct.name }}
-      </div>
+      <nav class="breadcrumbs" aria-label="გვერდის მდებარეობა">
+        <a :href="appBaseUrl" @click.left.exact.prevent="goHome">მთავარი</a>
+        <ChevronRight :size="14" aria-hidden="true" />
+        <a
+          :href="pageUrl({ page: 'products', category: selectedProduct.category }, appBaseUrl)"
+          @click.left.exact.prevent="openProductsPage(selectedProduct.category)"
+        >{{ selectedProduct.category }}</a>
+        <ChevronRight :size="14" aria-hidden="true" />
+        <span aria-current="page">{{ selectedProduct.name }}</span>
+      </nav>
       <section class="product-detail">
         <div class="gallery">
           <div class="thumbs">
             <button
               v-for="(image, index) in selectedProductImages"
               :key="image"
+              :aria-pressed="index === selectedProductImageIndex"
               :class="{active:index===selectedProductImageIndex}"
               @click="selectedProductImageIndex=index"
             >
@@ -4643,8 +4631,33 @@ async function placeOrder(method) {
                 @error="useFallbackImage"
               />
             </button>
+            <button
+              v-if="selectedVideo"
+              type="button"
+              class="video-thumb"
+              :class="{active: selectedProductImageIndex === -1}"
+              :aria-pressed="selectedProductImageIndex === -1"
+              aria-label="პროდუქტის ვიდეოს ნახვა"
+              @click="selectedProductImageIndex = -1"
+            >
+              <span><Play :size="15" fill="currentColor" aria-hidden="true" /></span>
+              ვიდეო
+            </button>
+          </div>
+          <div v-if="selectedVideo && selectedProductImageIndex === -1" class="main-image gallery-video">
+            <iframe
+              v-if="selectedVideo.embed"
+              :src="selectedVideo.embed"
+              title="პროდუქტის ვიდეო"
+              allow="autoplay; fullscreen; picture-in-picture"
+              allowfullscreen
+            ></iframe>
+            <a :href="selectedVideo.href" target="_blank" rel="noopener noreferrer">
+              ვიდეოს გახსნა · {{ selectedVideo.name }} ↗
+            </a>
           </div>
           <div
+            v-else
             class="main-image zoomable"
             @click="zoomOpen=true"
           >
@@ -4667,7 +4680,17 @@ async function placeOrder(method) {
             {{ selectedProduct.category }} • SKU: {{ selectedProduct.sku || selectedProduct.id }}
           </span>
           <h1>{{ selectedProduct.name }}</h1>
-          <p class="detail-copy product-description-text">{{ selectedProductDescription }}</p>
+          <p class="detail-copy product-description-text">{{ expandedDescription || selectedProductDescription.length <= 220 ? selectedProductDescription : selectedProductDescription.slice(0, 220) + '…' }}</p>
+          <button
+            v-if="selectedProductDescription.length > 220"
+            type="button"
+            class="description-toggle"
+            :aria-expanded="expandedDescription"
+            @click="expandedDescription = !expandedDescription"
+          >
+            {{ expandedDescription ? 'შემოკლება' : 'სრულად' }}
+            <ChevronDown :size="16" aria-hidden="true" />
+          </button>
           <div class="detail-price">
             <strong>{{ selectedProduct.price.toLocaleString() }} ₾</strong>
             <del v-if="selectedProduct.oldPrice">
@@ -4703,7 +4726,7 @@ async function placeOrder(method) {
             </span>
             <small v-if="isInStock(selectedProduct)">
               <Clock3 :size="15" />
-              გაგზავნა დღესვე
+              მიწოდება 3 სამუშაო დღე
             </small>
             <small v-else>დაგვიკავშირდი ხელმისაწვდომობისთვის</small>
           </div>
@@ -4933,8 +4956,9 @@ async function placeOrder(method) {
           <article
             v-for="product in relatedProducts"
             :key="product.id"
-            @click="openProductPage(product)"
+
           >
+            <a class="product-hit" :aria-label="product.name" :href="productLink(product)" @click.left.exact.prevent="openProductPage(product)"></a>
             <img
               :src="product.image"
               :alt="product.name"
@@ -5807,6 +5831,13 @@ async function placeOrder(method) {
             </aside>
           </div>
         </template>
+        <MediaLibrary
+          v-else-if="adminTab==='media' && canManageUsers"
+          :endpoint="apiBaseUrl + '/api/media'"
+          :headers="authHeaders()"
+          @removed="refreshAfterMediaRemoval"
+        />
+
         <section
           v-else-if="adminTab==='products'"
           class="admin-panel admin-products-panel"
@@ -5827,9 +5858,11 @@ async function placeOrder(method) {
             <Plus :size="20" />
             ახალი პროდუქტი
           </button>
+          <input v-model="adminQuery" type="search" class="admin-query" placeholder="ძებნა სახელით, SKU-ით, ბრენდით, კატეგორიით ან ID-ით" aria-label="პროდუქტის ძებნა" />
+          <p v-if="adminQuery.trim()">ნაპოვნია {{ matchingProducts.length }} პროდუქტი</p>
           <div class="admin-product-cards">
             <article
-              v-for="item in products"
+              v-for="item in matchingProducts"
               :key="item.id"
             >
               <div class="admin-product-image">
@@ -6497,7 +6530,7 @@ async function placeOrder(method) {
               :key="brand.id"
             >
               <span>
-                <strong>{{ brand.name }}</strong>
+                <strong>{{ brandLabel(brand.name) }}</strong>
                 <small>{{ brand.productCount }} პროდუქტი</small>
               </span>
               <div class="admin-category-actions">
@@ -6852,7 +6885,7 @@ async function placeOrder(method) {
                 :class="{active:selectedBrand===brand}"
                 @click="selectCatalogBrand(brand)"
               >
-                {{ brand }}
+                {{ brandLabel(brand) }}
               </button>
             </div>
           </section>
@@ -6885,7 +6918,7 @@ async function placeOrder(method) {
               v-model="sortBy"
               @change="visibleCount=12"
             >
-              <option value="popular">პოპულარული</option>
+              <option value="popular">შემთხვევითი</option>
               <option value="price-low">იაფიდან ძვირისკენ</option>
               <option value="price-high">ძვირიდან იაფისკენ</option>
               <option value="discount">ფასდაკლებით</option>
@@ -6961,7 +6994,7 @@ async function placeOrder(method) {
                 v-for="product in compareProducts"
                 :key="product.id"
               >
-                {{ product.stock }} ცალი
+                {{ stockLabel(product) }}
               </span>
             </div>
             <div class="compare-row compare-specs">
@@ -6980,13 +7013,13 @@ async function placeOrder(method) {
             </div>
           </div>
           <div class="compare-actions">
-            <button
+            <a
               v-for="product in compareProducts"
               :key="product.id"
-              @click="comparePage=false; openProductPage(product)"
+              :href="productLink(product)" @click.left.exact.prevent="comparePage=false; openProductPage(product)"
             >
               ნახე {{ product.name }}
-            </button>
+            </a>
           </div>
         </section>
       </div>
@@ -7126,7 +7159,7 @@ async function placeOrder(method) {
 
     <footer v-if="!adminPage">
       <div class="wrap footer-grid">
-        <div>
+        <div id="contact">
           <a
             class="logo image-logo footer-logo"
             href="#"
@@ -7138,100 +7171,52 @@ async function placeOrder(method) {
             />
           </a>
           <p>ხარისხიანი სასოფლო-სამეურნეო ტექნიკა და პროფესიონალური მომსახურება.</p>
+          <address class="footer-details">
+            <a href="tel:+995598850503"><Phone :size="15" aria-hidden="true" />+995 598 850 503</a>
+            <a href="mailto:agrotradegeo@gmail.com"><Mail :size="15" aria-hidden="true" />agrotradegeo@gmail.com</a>
+          </address>
+          <div class="footer-social-links">
+            <a
+              href="https://www.facebook.com/AGROTRADEGEO"
+              target="_blank"
+              rel="noopener"
+            >
+              Facebook
+            </a>
+            <a
+              href="https://www.instagram.com/agrotradegeo/"
+              target="_blank"
+              rel="noopener"
+            >
+              Instagram
+            </a>
+            <a
+              href="https://www.tiktok.com/@agro.trade3"
+              target="_blank"
+              rel="noopener"
+            >
+              TikTok
+            </a>
+          </div>
         </div>
         <div>
-          <h4>ნავიგაცია</h4>
-          <a href="#">საიტის რუკა</a>
-          <a
-            href="#"
-            @click.prevent="goHome"
-          >
-            მთავარი
-          </a>
-          <a
-            href="#"
-            @click.prevent="scrollToSection('service-info')"
-          >
-            ჩვენ შესახებ
-          </a>
-          <a
-            href="#"
-            @click.prevent="privacyConsentOpen=true; privacyConsentExpanded=true"
-          >
-            კონფიდენციალურობის პოლიტიკა
-          </a>
-          <a
-            href="#"
-            @click.prevent="returnPolicyOpen=true"
-          >
-            დაბრუნების პოლიტიკა
-          </a>
-          <a
-            href="#"
-            @click.prevent="deliveryPolicyOpen=true"
-          >
-            მიწოდების პოლიტიკა
-          </a>
-          <a
-            href="#"
-            @click.prevent="openTermsPolicy"
-          >
-            წესები და პირობები
-          </a>
-          <a
-            href="#"
-            @click.prevent="installmentPolicyOpen=true"
-          >
-            განვადება
-          </a>
-          <a
-            href="#"
-            @click.prevent="paymentPolicyOpen=true"
-          >
-            გადახდა
-          </a>
-          <a
-            href="#"
-            @click.prevent="warrantyPolicyOpen=true"
-          >
-            გარანტია
-          </a>
-          <a
-            :href="publicAssetUrl('return-form.pdf')"
-            target="_blank"
-            rel="noopener"
-          >
-            დაბრუნების ფორმა
-          </a>
+          <h4>ინფორმაცია</h4>
+          <a href="/service-info" @click.prevent="scrollToSection('service-info')">ჩვენ შესახებ</a>
+          <a href="#" @click.prevent="openTermsPolicy">წესები და პირობები</a>
+          <a href="#" @click.prevent="privacyConsentOpen=true; privacyConsentExpanded=true">კონფიდენციალურობა</a>
+          <a href="#branches">ფილიალები</a>
         </div>
-        <div class="footer-contact">
-          <h4>კონტაქტი</h4>
-          <a
-            href="https://www.facebook.com/AGROTRADEGEO"
-            target="_blank"
-            rel="noopener"
-          >
-            Facebook
-          </a>
-          <a
-            href="https://www.instagram.com/agrotradegeo/"
-            target="_blank"
-            rel="noopener"
-          >
-            Instagram
-          </a>
-          <a
-            href="https://www.tiktok.com/@agro.trade3"
-            target="_blank"
-            rel="noopener"
-          >
-            TikTok
-          </a>
-          <a href="tel:+995598850503">Phone: +995 598 850 503</a>
-          <a href="mailto:agrotradegeo@gmail.com">Email: agrotradegeo@gmail.com</a>
+        <div>
+          <h4>შეძენა და სერვისი</h4>
+          <a href="#" @click.prevent="paymentPolicyOpen=true">გადახდა</a>
+          <a href="#" @click.prevent="installmentPolicyOpen=true">განვადება</a>
+          <a href="#" @click.prevent="deliveryPolicyOpen=true">მიწოდება</a>
+          <a href="#" @click.prevent="warrantyPolicyOpen=true">გარანტია</a>
+          <a href="#" @click.prevent="returnPolicyOpen=true">გადაცვლა/დაბრუნება</a>
+          <a :href="publicAssetUrl('return-form.pdf')" target="_blank" rel="noopener">დაბრუნების ფორმა</a>
         </div>
-        <div class="footer-addresses">
-          <h4>მისამართები</h4>
+        <div class="footer-addresses" id="branches">
+          <h4>ფილიალები</h4>
           <a
             href="https://maps.app.goo.gl/PvjEHT4oDRApxGAeA"
             target="_blank"
@@ -7294,7 +7279,7 @@ async function placeOrder(method) {
               <span>SKU / კოდი</span>
               <input
                 v-model="productForm.sku"
-                placeholder="AG-177F"
+                placeholder="ცარიელის შემთხვევაში ბოლო მახასიათებლიდან"
               />
             </label>
             <label>
@@ -7335,7 +7320,7 @@ async function placeOrder(method) {
                   :key="brand.id"
                   :value="brand.id"
                 >
-                  {{ brand.name }}
+                  {{ brandLabel(brand.name) }}
                 </option>
               </select>
             </label>
@@ -7363,19 +7348,24 @@ async function placeOrder(method) {
               />
             </label>
             <label class="full">
-              <span>ფოტოების ატვირთვა (მაქს. 3)</span>
+              <span>ვიდეოს ბმული · YouTube ან საჯარო Facebook ვიდეო</span>
+              <input v-model.trim="productForm.videoUrl" type="url" placeholder="https://" />
+              <small v-if="productForm.videoUrl && !productVideo(productForm.videoUrl)" role="alert">შეიყვანეთ YouTube-ის ან Facebook-ის ვიდეოს სწორი HTTPS ბმული</small>
+            </label>
+            <label class="full">
+              <span>ფოტოების ატვირთვა (მაქს. 5 ფოტო, ჯამში 10 მბ-მდე)</span>
               <input
                 type="file"
                 accept="image/*"
                 multiple
-                :disabled="productForm.imagePreviews.length >= 3"
+                :disabled="productForm.imagePreviews.length >= 5"
                 @change="setProductImage"
               />
             </label>
             <ExistingPhotoPicker
               :photos="existingPhotos"
               :selected="productForm.imageUrls"
-              :full="productForm.imagePreviews.length >= 3"
+              :full="productForm.imagePreviews.length >= 5"
               @select="selectExistingProductPhoto"
             />
             <div class="admin-product-photo-list full">
@@ -7388,6 +7378,10 @@ async function placeOrder(method) {
                   alt="პროდუქტის ფოტო"
                   @error="useFallbackImage"
                 />
+                <div class="photo-order">
+                  <button type="button" aria-label="წინ გადატანა" :disabled="!index" @click="movePhoto(index,-1)">←</button>
+                  <button type="button" aria-label="უკან გადატანა" :disabled="index === productForm.imagePreviews.length - 1" @click="movePhoto(index,1)">→</button>
+                </div>
                 <button
                   type="button"
                   @click="removeProductImage(index)"
@@ -7694,7 +7688,7 @@ async function placeOrder(method) {
         href="#"
         @click.prevent="scrollToSection('service-info')"
       >
-        ჩვენს შესახებ
+        ჩვენ შესახებ
       </a>
       <a
         href="/contact"

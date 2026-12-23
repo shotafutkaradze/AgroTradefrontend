@@ -65,7 +65,7 @@ function selectPhoto(url) {
         <span>ძებნა პროდუქტის ან კატეგორიის სახელით</span>
         <input v-model="search" type="search" autofocus>
       </label>
-      <p v-if="full">დამატებულია მაქსიმუმ 3 ფოტო. ახლის ასარჩევად მოხსენი რომელიმე ფოტო.</p>
+      <p v-if="full">დამატებულია მაქსიმუმ 5 ფოტო. ახლის ასარჩევად მოხსენი რომელიმე ფოტო.</p>
       <div v-if="isOpen" ref="results" class="existing-photo-results">
         <p v-if="!filteredPhotos.length">
           {{ photos.length ? 'ფოტო ვერ მოიძებნა.' : 'არსებული ფოტოები ჯერ არ არის.' }}
