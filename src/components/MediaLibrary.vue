@@ -1,5 +1,5 @@
 <script setup>
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, nextTick, onMounted, onBeforeUnmount, ref, watch } from 'vue'
 import { Trash2 } from 'lucide-vue-next'
 import ConfirmModal from './ConfirmModal.vue'
 import NumberedPagination from './NumberedPagination.vue'
@@ -16,7 +16,19 @@ const query = ref('')
 const filter = ref('all')
 const sort = ref('recent')
 const page = ref(1)
-const size = 24
+const grid = ref(null)
+const columns = ref(1)
+const size = computed(() => Math.ceil(24 / columns.value) * columns.value)
+let observer
+function measureGrid() {
+  const tracks = getComputedStyle(grid.value).gridTemplateColumns
+  const count = tracks === 'none' ? 1 : tracks.split(' ').length
+  if (columns.value !== count) {
+    const start = (page.value - 1) * size.value
+    columns.value = count
+    page.value = Math.floor(start / size.value) + 1
+  }
+}
 const labels = { product: 'პროდუქტი', category: 'კატეგორია', order: 'შეკვეთა' }
 function bytes(n) {
   const unit = n >= 1048576 ? 2 : n >= 1024 ? 1 : 0
@@ -31,7 +43,7 @@ const results = computed(() => {
   ).sort((a,b) => sort.value === 'recent' ? b.modified.localeCompare(a.modified)
     : sort.value === 'large' ? b.bytes - a.bytes : a.bytes - b.bytes)
 })
-const visible = computed(() => results.value.slice((page.value - 1) * size, page.value * size))
+const visible = computed(() => results.value.slice((page.value - 1) * size.value, page.value * size.value))
 watch([filter, query, sort], () => { page.value = 1; selected.value = [] })
 const warning = computed(() => {
   const uses = pending.value.flatMap(p => p.uses)
@@ -51,7 +63,7 @@ async function load() {
     const response = await fetch(props.endpoint, { headers: props.headers, cache: 'no-store' })
     if (!response.ok) throw Error()
     photos.value = await response.json()
-    page.value = Math.min(page.value, Math.max(1, Math.ceil(results.value.length / size)))
+    page.value = Math.min(page.value, Math.max(1, Math.ceil(results.value.length / size.value)))
   } catch {
     photos.value = []
     error.value = 'მედიათეკა ვერ ჩაიტვირთა. სცადეთ განახლება.'
@@ -67,6 +79,16 @@ async function remove() {
       method: 'POST', headers: { ...props.headers, 'Content-Type':'application/json' },
       body: JSON.stringify(batch.map(({ key, version }) => ({ key, version })))
     })
+    if (response.status === 503) {
+      const { reason, key } = await response.json()
+      const detail = {
+        access: 'სერვერს ფაილის წაშლის უფლება არ აქვს. შეამოწმეთ ატვირთვის საქაღალდის უფლებები.',
+        locked: 'ფაილს სხვა პროცესი იყენებს. სცადეთ ხელახლა.',
+        storage: 'სერვერზე ფაილის გადატანა ვერ მოხერხდა. შეამოწმეთ საცავი.'
+      }
+      message.value = (detail[reason] || 'წაშლა ვერ მოხერხდა.') + ' ' + (key || '') + ' ჩანაწერები არ შეცვლილა.'
+      return
+    }
     if (response.status === 409) {
       message.value = 'ფოტო ან მისი გამოყენება შეიცვალა. გადაამოწმეთ განახლებული სია და თავიდან აირჩიეთ.'
       return
@@ -81,9 +103,17 @@ async function remove() {
   } finally {
     pending.value = []
     await load()
+    await nextTick()
+    grid.value?.closest('.library')?.scrollIntoView({ block: 'start' })
   }
 }
-onMounted(load)
+onMounted(() => {
+  measureGrid()
+  observer = new ResizeObserver(measureGrid)
+  observer.observe(grid.value)
+  load()
+})
+onBeforeUnmount(() => observer?.disconnect())
 </script>
 
 <template>
@@ -113,7 +143,7 @@ onMounted(load)
     <p v-else-if="busy">მიმდინარეობს დამუშავება…</p>
     <p v-else-if="!results.length">ფოტო ვერ მოიძებნა</p>
     <p v-if="selected.length === 100">ერთ ჯერზე შესაძლებელია 100 ფოტოს წაშლა.</p>
-    <div class="images">
+    <div ref="grid" class="images">
       <article v-for="photo in visible" :key="photo.key" :class="{chosen:selected.includes(photo)}">
         <a :href="photo.url" target="_blank" rel="noopener">
           <img :src="photo.url" :alt="photo.key" loading="lazy" />
@@ -132,12 +162,14 @@ onMounted(load)
       </article>
     </div>
     <NumberedPagination :page="page" :page-count="Math.ceil(results.length / size)" :total="results.length" label="მედიათეკის გვერდები" @change="page=$event" />
-    <ConfirmModal :open="!!pending.length" title="წავშალოთ ფოტოები?" :description="warning" confirm-text="სამუდამოდ წაშლა" cancel-text="გაუქმება" :loading="busy" @cancel="!busy && (pending=[])" @confirm="remove" />
+    <Teleport to="body">
+      <ConfirmModal :open="!!pending.length" title="წავშალოთ ფოტოები?" :description="warning" confirm-text="სამუდამოდ წაშლა" cancel-text="გაუქმება" :loading="busy" @cancel="!busy && (pending=[])" @confirm="remove" />
+    </Teleport>
   </section>
 </template>
 
 <style scoped>
-.library { font-size:13px; color:#174633; }
+.library { scroll-margin-top:170px; font-size:13px; color:#174633; }
 .tools, label { display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
 .tools { margin-bottom:16px; }
 .tools strong, .tools input { flex:1; min-width:150px; }
@@ -145,6 +177,7 @@ onMounted(load)
 .tools button,article button { display:flex; align-items:center; justify-content:center; gap:6px; font-weight:700; cursor:pointer; }
 .library .danger { background:#fff2ee; color:#a63220; border-color:#f4d7ce; }
 button:disabled { opacity:.5; cursor:default; }
+[role=status], [role=alert] { padding:12px; background:#f3f7f5; border-radius:8px; overflow-wrap:anywhere; }
 .images { display:grid; grid-template-columns:repeat(auto-fill,minmax(min(100%,205px),1fr)); gap:14px; }
 article { min-width:0; padding:12px; border-radius:14px; border:1px solid #dde7df; display:flex; flex-direction:column; gap:10px; }
 .chosen { border-color:#14704a; background:#f4fbf6; }

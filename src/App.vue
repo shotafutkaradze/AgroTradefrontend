@@ -266,6 +266,11 @@ const productForm = ref({
     { key: '', value: '' }
   ]
 })
+function lastSpecCode(specs) {
+  const last = specs.findLast(row => String(row.key ?? '').trim() && String(row.value ?? '').trim())
+  return String(last?.value ?? '').trim()
+}
+const automaticSku = computed(() => lastSpecCode(productForm.value.specifications) || String(productForm.value.id || ''))
 const productImageFallback = 'https://agro-trade.ge/wp-content/uploads/2022/01/lawnmower.png'
 
 const specificationPresets = {
@@ -332,14 +337,6 @@ const matchingProducts = computed(() => {
 })
 const expandedDescription = ref(false)
 const aboutExpanded = ref(false)
-const partnerNames = ['GS FixTop', 'Pandora', 'Hiromiki', 'Buffalo', 'Maybach Tools', 'Bartech',
-  'Dragon', 'Farmate', 'Royal Partner', 'Karman', 'Amur', 'Barbaros', 'Agri']
-const partners = computed(() => {
-  const normalize = name => name.toLowerCase().replace(/\s+/g, '').replace(/^gsfixtop$/, 'fixtop')
-  return partnerNames.map(name => ({
-    name, brand: brands.value.find(brand => normalize(brand) === normalize(name))
-  }))
-})
 const showAllCategories = ref(false)
 const productLink = p => pageUrl({ page: 'product', productId: p.id, productName: p.name }, appBaseUrl)
 const selectedVideo = computed(() => productVideo(selectedProduct.value?.videoUrl))
@@ -948,13 +945,14 @@ function mapApiProduct(product) {
     image: imageUrls[0] || productImageFallback,
     brandId: product.brandId || product.brand?.id || '',
     brand: product.brand?.name || '',
-    sku: product.sku || '',
+    storedSku: product.sku || '',
+    sku: product.sku || lastSpecCode(parsedSpecs) || String(product.id),
     videoUrl: product.videoUrl || '',
     shortDescription: product.shortDescription || '',
     specificationsJson: product.specificationsJson || '',
     isHidden: Boolean(product.isHidden),
     specs: parsedSpecs.length ? parsedSpecs.map(spec => `${spec.key}: ${spec.value}`) : [
-      product.sku ? `კოდი: ${product.sku}` : 'კოდი არ არის',
+      `კოდი: ${product.sku || product.id}`,
       stock > 0 && product.stockStatus === 'instock' ? 'მარაგშია' : 'არ არის მარაგში',
       category
     ],
@@ -2004,7 +2002,7 @@ async function saveProduct() {
   const hasDiscount = basePrice > 0 && salePrice > 0 && salePrice < basePrice
   formData.append('name', productForm.value.name)
   formData.append('stockStatus', 'instock')
-  const sku = productForm.value.sku.trim()
+  const sku = productForm.value.sku.trim() || automaticSku.value
   if (sku) formData.append('sku', sku)
   formData.append('videoUrl', productForm.value.videoUrl.trim())
   if (basePrice > 0) formData.append('price', String(hasDiscount ? salePrice : basePrice))
@@ -2106,7 +2104,7 @@ function editProduct(product, { duplicate = false } = {}) {
   productForm.value = {
     id: duplicate ? null : product.backendId,
     name: product.name || '',
-    sku: duplicate ? '' : product.sku || '',
+    sku: duplicate ? '' : product.storedSku || '',
     videoUrl: product.videoUrl || '',
     price: product.oldPrice || product.price || '',
     regularPrice: '',
@@ -4233,13 +4231,15 @@ async function placeOrder(method) {
               <a href="#branches">ფილიალების ნახვა →</a>
               <a href="tel:+995598850503">დაგვიკავშირდით →</a>
             </article>
-            <article>
+            <article v-if="brands.length">
               <h3>პარტნიორები</h3>
               <div class="partner-list">
-                <template v-for="partner in partners" :key="partner.name">
-                  <a v-if="partner.brand" :href="pageUrl({ page: 'products', brand: partner.brand }, appBaseUrl)" @click.left.exact.prevent="openProductsPage('ყველა', false, partner.brand)">{{ partner.name }}</a>
-                  <span v-else>{{ partner.name }}</span>
-                </template>
+                <a
+                  v-for="brand in brands"
+                  :key="brand"
+                  :href="pageUrl({ page: 'products', brand }, appBaseUrl)"
+                  @click.left.exact.prevent="openProductsPage('ყველა', false, brand)"
+                >{{ brandLabel(brand) }}</a>
               </div>
             </article>
           </div>
@@ -4873,7 +4873,7 @@ async function placeOrder(method) {
               </li>
               <li>
                 <Check :size="16" />
-                SKU: AG-{{ 3600 + selectedProduct.id }}
+                SKU: {{ selectedProduct.sku }}
               </li>
             </ul>
           </article>
@@ -7159,7 +7159,7 @@ async function placeOrder(method) {
 
     <footer v-if="!adminPage">
       <div class="wrap footer-grid">
-        <div id="contact">
+        <div class="footer-brand">
           <a
             class="logo image-logo footer-logo"
             href="#"
@@ -7171,33 +7171,6 @@ async function placeOrder(method) {
             />
           </a>
           <p>ხარისხიანი სასოფლო-სამეურნეო ტექნიკა და პროფესიონალური მომსახურება.</p>
-          <address class="footer-details">
-            <a href="tel:+995598850503"><Phone :size="15" aria-hidden="true" />+995 598 850 503</a>
-            <a href="mailto:agrotradegeo@gmail.com"><Mail :size="15" aria-hidden="true" />agrotradegeo@gmail.com</a>
-          </address>
-          <div class="footer-social-links">
-            <a
-              href="https://www.facebook.com/AGROTRADEGEO"
-              target="_blank"
-              rel="noopener"
-            >
-              Facebook
-            </a>
-            <a
-              href="https://www.instagram.com/agrotradegeo/"
-              target="_blank"
-              rel="noopener"
-            >
-              Instagram
-            </a>
-            <a
-              href="https://www.tiktok.com/@agro.trade3"
-              target="_blank"
-              rel="noopener"
-            >
-              TikTok
-            </a>
-          </div>
         </div>
         <div>
           <h4>ინფორმაცია</h4>
@@ -7240,6 +7213,39 @@ async function placeOrder(method) {
           </a>
           <span>ორშ–შაბ: 09:00–18:00</span>
         </div>
+        <div id="contact">
+          <h4>კონტაქტი</h4>
+          <address class="footer-details">
+            <a href="tel:+995598850503"><Phone :size="15" aria-hidden="true" />+995 598 850 503</a>
+            <a href="mailto:agrotradegeo@gmail.com"><Mail :size="15" aria-hidden="true" />agrotradegeo@gmail.com</a>
+          </address>
+          <div class="footer-social-links">
+            <a
+              href="https://www.facebook.com/AGROTRADEGEO"
+              target="_blank"
+              rel="noopener"
+              aria-label="Facebook" title="Facebook"
+            >
+              <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M14 22v-9h3l.5-3.5H14V7c0-1 .4-1.8 1.9-1.8H18V2.1L15 2c-3.2 0-5 1.9-5 5v2.5H7V13h3v9z"/></svg>
+            </a>
+            <a
+              href="https://www.instagram.com/agrotradegeo/"
+              target="_blank"
+              rel="noopener"
+              aria-label="Instagram" title="Instagram"
+            >
+              <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/></g><circle cx="17.5" cy="6.5" r="1.2" fill="currentColor"/></svg>
+            </a>
+            <a
+              href="https://www.tiktok.com/@agro.trade3"
+              target="_blank"
+              rel="noopener"
+              aria-label="TikTok" title="TikTok"
+            >
+              <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M14 2h3a5 5 0 0 0 5 5v3.5A9 9 0 0 1 17 9v6.5a6.5 6.5 0 1 1-7.5-6.4v3.6a3 3 0 1 0 4 2.8V2z"/></svg>
+            </a>
+          </div>
+        </div>
       </div>
       <div class="wrap copyright">© 2026 Agro Trade. ყველა უფლება დაცულია.</div>
     </footer>
@@ -7278,8 +7284,10 @@ async function placeOrder(method) {
             <label>
               <span>SKU / კოდი</span>
               <input
-                v-model="productForm.sku"
-                placeholder="ცარიელის შემთხვევაში ბოლო მახასიათებლიდან"
+                :value="productForm.sku || automaticSku"
+                @input="productForm.sku = $event.target.value"
+                maxlength="200"
+                placeholder="შენახვისას მიენიჭება ID"
               />
             </label>
             <label>
