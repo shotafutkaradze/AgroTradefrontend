@@ -587,7 +587,7 @@ const deliveryNoteText = computed(() => {
 })
 const compareProducts = computed(() => compareIds.value.map(id => allProducts.value.find(product => product.id === id)).filter(Boolean))
 const homeProductLimit = 8
-const bestSellerProducts = computed(() => homeProducts.value ?? allProducts.value.slice(0, homeProductLimit))
+const bestSellerProducts = computed(() => homeProducts.value ?? [])
 const homePage = computed(() => !routeLoading.value && !routeNotFound.value && !paymentResultContent.value &&
   !selectedProduct.value && !productsPage.value && !cartPage.value && !checkoutStep.value &&
   !adminPage.value && !accountPage.value && !comparePage.value)
@@ -1085,7 +1085,7 @@ async function loadHomeProducts() {
   homeProductsLoading.value = true
   homeProductsError.value = false
   await Promise.allSettled([
-    fetchProducts(`?take=${homeProductLimit}`).then(items => {
+    fetchProducts(`?take=${homeProductLimit}&mixCategories=true`).then(items => {
       if (version === productRequestVersion) homeProducts.value = items.filter(product => !product.isHidden).slice(0, homeProductLimit)
     }).catch(() => {
       if (version === productRequestVersion) homeProductsError.value = true
@@ -2760,7 +2760,7 @@ function nextHeroOffer() {
 
 watch(productsPage, open => { if (open) loadCatalog() })
 watch(homePage, open => {
-  if (open && !catalogLoaded.value && !homeProductsLoading.value && homeProducts.value === null) loadHomeProducts()
+  if (open && !homeProductsLoading.value) loadHomeProducts()
 })
 watch(search, value => { if (!adminPage.value && value.trim().length >= 2) loadCatalog() })
 watch(selectedProduct, product => { if (product) loadCatalog() })
@@ -7177,7 +7177,6 @@ async function placeOrder(method) {
           <a href="/service-info" @click.prevent="scrollToSection('service-info')">ჩვენ შესახებ</a>
           <a href="#" @click.prevent="openTermsPolicy">წესები და პირობები</a>
           <a href="#" @click.prevent="privacyConsentOpen=true; privacyConsentExpanded=true">კონფიდენციალურობა</a>
-          <a href="#branches">ფილიალები</a>
         </div>
         <div>
           <h4>შეძენა და სერვისი</h4>
